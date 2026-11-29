@@ -10,10 +10,11 @@ const LOGOS = join(import.meta.dirname, '..', 'src', 'assets', 'images', 'projec
 
 /** The source file a built logo was made from: `homelab_logo.DUlx….webp` came from `homelab_logo.png`. */
 function sourceOf(builtUrl: string) {
-  const base = builtUrl.split('/').pop()!.split('.')[0];
-  const file = readdirSync(LOGOS).find((name) => name.split('.')[0] === base);
-  if (!file) throw new Error(`no source for ${builtUrl}`);
-  return join(LOGOS, file);
+  const built = builtUrl.split('/').pop()!;
+  const found = readdirSync(LOGOS).filter((name) => built.startsWith(`${name.slice(0, name.lastIndexOf('.'))}.`));
+  // Two sources with one name would make this a guess that differs by machine.
+  if (found.length !== 1) throw new Error(`${found.length} sources for ${built}: ${found.join(', ')}`);
+  return join(LOGOS, found[0]);
 }
 
 /** Each project row's tile, as drawn: its kind, box, corners, paper, and the logo it loaded. */
@@ -117,26 +118,36 @@ test('a drawing made on white paper shows no white box inside its tile', async (
   const opaque = await Promise.all(drawings.map(async (t) => !(await sharp(sourceOf(t.src!)).metadata()).hasAlpha));
   expect(opaque, 'a drawing with a backdrop of its own').toContain(true);
   for (const [i, t] of drawings.entries()) {
-    const shot = await page.locator(`.tile[data-style="drawing"] >> nth=${i}`).screenshot();
+    // By day too the tile is paper: a dark tile would hide the multiplied drawing and pass the checks below.
+    expect(luminance(t.paper!), `${t.title}'s tile is paper-light by day`).toBeGreaterThan(0.7);
+    // CSS pixels, so the picture's box (measured in CSS pixels) lands on the same pixels at any density.
+    const shot = await page.locator(`.tile[data-style="drawing"] >> nth=${i}`).screenshot({ scale: 'css' });
     const { data, info } = await sharp(shot).removeAlpha().raw().toBuffer({ resolveWithObject: true });
     const paper = channels(t.paper!), P = [paper.r * 255, paper.g * 255, paper.b * 255];
     const { x, y, w, h } = t.drawn!;
-    let lighter = 0;
+    let lighter = 0, inked = 0, all = 0;
     const colours = new Map<string, number>();
     for (let row = Math.ceil(y) + 2; row < Math.floor(y + h) - 2; row++)
       for (let col = Math.ceil(x) + 2; col < Math.floor(x + w) - 2; col++) {
         const at = (row * info.width + col) * info.channels, px = [data[at], data[at + 1], data[at + 2]];
+        all++;
         if (px.some((c, k) => c > P[k] + 3)) lighter++;
+        if (px.some((c, k) => c < P[k] - 30)) inked++;
         const key = px.map((c) => c >> 2).join();
         colours.set(key, (colours.get(key) ?? 0) + 1);
       }
+    // The drawing is there at all: part of the picture is ink. Hidden art would leave only paper.
+    expect(inked / all, `${t.title}: part of the picture is ink`).toBeGreaterThan(0.03);
     // Multiplied onto the tile, nothing in a drawing can be lighter than the tile's paper: its white becomes
     // the paper. Pasted on top instead, a white backdrop is lighter everywhere it shows.
     expect(lighter, `${t.title}: pixels lighter than the tile's paper`).toBe(0);
-    // And its backdrop becomes the paper exactly, so the paper is what most of the picture is. A grey
-    // backdrop (dotfiles' JPEG before its levels were lifted) multiplied to a darker box.
-    const commonest = [...colours].sort((a, b) => b[1] - a[1])[0][0].split(',').map(Number);
-    expect(Math.max(...commonest.map((c, k) => Math.abs(c - (P[k] >> 2)))), `${t.title}: its commonest colour is the tile's paper`).toBeLessThanOrEqual(1);
+    // A drawing with a backdrop of its own: that backdrop becomes the paper exactly, so the paper is what most
+    // of the picture is. A grey backdrop (dotfiles' JPEG before its levels were lifted) multiplied to a darker
+    // box. (A transparent drawing has no backdrop to test, and may well be mostly ink.)
+    if (opaque[i]) {
+      const commonest = [...colours].sort((a, b) => b[1] - a[1])[0][0].split(',').map(Number);
+      expect(Math.max(...commonest.map((c, k) => Math.abs(c - (P[k] >> 2)))), `${t.title}: its backdrop is the tile's paper`).toBeLessThanOrEqual(1);
+    }
   }
 });
 
