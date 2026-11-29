@@ -33,6 +33,7 @@ async function tiles(page: Page) {
         paper: tile && getComputedStyle(tile).backgroundColor,
         src: img?.currentSrc,
         natural: img && img.complete ? [img.naturalWidth, img.naturalHeight] : [0, 0],
+        fit: img && getComputedStyle(img).objectFit,
         // Where the picture itself is drawn in the tile: inside the img's padding, fitted whole (contain).
         drawn: (() => {
           if (!tile || !img || !img.naturalWidth) return null;
@@ -70,7 +71,8 @@ async function photograph(page: Page, selector: string, i: number) {
   return { width: info.width, height: info.height, px: (x: number, y: number) => { const at = (y * info.width + x) * info.channels; return [data[at], data[at + 1], data[at + 2]]; } };
 }
 
-test('every logo can be seen: part of each tile is drawn, not bare paper', async ({ page }) => {
+/** Every logo can be seen: part of each tile, away from its rim, differs from the tile's paper. */
+async function everyLogoShows(page: Page) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/projects/');
   await readWholePage(page);
@@ -83,9 +85,13 @@ test('every logo can be seen: part of each tile is drawn, not bare paper', async
     let drawn = 0, all = 0;
     for (let y = 8; y < shot.height - 8; y++)
       for (let x = 8; x < shot.width - 8; x++, all++) if (shot.px(x, y).some((c, k) => Math.abs(c - P[k]) > 30)) drawn++;
-    // A logo that failed to show (hidden, transparent, never painted) leaves only the tile's paper.
+    // A logo that failed to show (hidden, transparent, never painted, or dark on a dark tile) leaves only paper.
     expect(drawn / all, `${t.title}: part of its tile is the logo`).toBeGreaterThan(0.03);
   }
+}
+
+test('every logo can be seen: part of each tile is drawn, not bare paper', async ({ page }) => {
+  await everyLogoShows(page);
 });
 
 test('every project shows its whole logo, in a tile the same size and shape as all the others', async ({ page }) => {
@@ -99,8 +105,10 @@ test('every project shows its whole logo, in a tile the same size and shape as a
     expect([tile.width, tile.height], tile.title).toEqual([112, 112]);
     // An app icon's own corners are 23-24%: a squarer tile would show their transparent corners.
     expect(tile.radius, tile.title).toBe('25%');
-    // Nothing is cut to fit: the image arrives in its source's own shape. (A non-square drawing was
-    // once cropped square, losing the homelab whale's tail.)
+    // Nothing is cut to fit, neither in the file nor on screen: an icon fills its tile (it is square), and
+    // everything else is fitted whole. (A non-square drawing was once cropped square, losing the homelab
+    // whale's tail; `cover` in the CSS would do the same to the picture without touching the file.)
+    expect(tile.fit, `${tile.title} is fitted ${tile.style === 'icon' ? 'edge to edge' : 'whole'}`).toBe(tile.style === 'icon' ? 'cover' : 'contain');
     if (!/\.svg(\?|$)/.test(tile.src!)) {
       const { width, height } = await sharp(sourceOf(tile.src!)).metadata();
       expect(tile.natural[0] / tile.natural[1], `${tile.title}'s logo keeps its shape`).toBeCloseTo(width! / height!, 1);
@@ -193,6 +201,11 @@ test.describe('on a phone', () => {
 
 test.describe('at night', () => {
   test.use({ colorScheme: 'dark' });
+
+  // A dark icon or mark that is fine on daylight paper can vanish into a dark tile.
+  test('every logo can still be seen', async ({ page }) => {
+    await everyLogoShows(page);
+  });
 
   test('a drawing made for white paper keeps a light tile, and a mark’s tile follows the page', async ({ page }) => {
     await page.goto('/projects/');
