@@ -28,6 +28,14 @@ const projects = defineCollection({
       url: z.url().optional(),
       github: z.url().optional(),
       logo: image().optional(),
+      /**
+       * How the logo sits in its rounded tile. An 'icon' is an app icon and fills it edge to edge. A
+       * 'drawing' was made for white paper, so its tile stays light at night too. A 'mark' is an SVG
+       * that draws itself for both, so its tile follows the page.
+       */
+      logoStyle: z.enum(['icon', 'drawing', 'mark']).default('drawing'),
+      /** A note on this site about the project, as a path ('/notes/godfs/'). */
+      note: z.string().optional(),
       /** A page on this site that is the project (the fitness journal, the reading list). */
       internalUrl: z.string().optional(),
       /** Featured is the exception: one or two projects at most, or it says nothing. */

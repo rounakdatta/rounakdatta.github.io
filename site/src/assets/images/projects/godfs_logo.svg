@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- Three DataNodes (the columns, set apart), each keeping a copy of all three of a file's blocks, and no
+       row repeating one: lose any node and nothing is lost. In Go's own blues. -->
+  <rect x="12" y="12" width="20" height="23" rx="4" fill="#00add8" />
+  <rect x="40" y="12" width="20" height="23" rx="4" fill="#5dc9e2" />
+  <rect x="68" y="12" width="20" height="23" rx="4" fill="#007d9c" />
+  <rect x="12" y="38.5" width="20" height="23" rx="4" fill="#007d9c" />
+  <rect x="40" y="38.5" width="20" height="23" rx="4" fill="#00add8" />
+  <rect x="68" y="38.5" width="20" height="23" rx="4" fill="#5dc9e2" />
+  <rect x="12" y="65" width="20" height="23" rx="4" fill="#5dc9e2" />
+  <rect x="40" y="65" width="20" height="23" rx="4" fill="#007d9c" />
+  <rect x="68" y="65" width="20" height="23" rx="4" fill="#00add8" />
+</svg>

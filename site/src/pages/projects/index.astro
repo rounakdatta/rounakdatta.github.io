@@ -13,7 +13,7 @@ const repos = await Promise.all(
 );
 ---
 
-<BaseLayout title="Projects" description="Software Rounak Datta builds and keeps building: a self-hosted homelab, Nix dotfiles, and the fitness journal on this site.">
+<BaseLayout title="Projects" description="Software Rounak Datta builds and keeps building: a self-hosted homelab, Nix dotfiles, Hacker News as a tower you can listen to, a podcast turned newspaper, and more.">
   <h1>Projects</h1>
 
   {special.length > 0 && (
@@ -28,16 +28,29 @@ const repos = await Promise.all(
 
   <ul class="repos">
     {repos.map(({ project, Content }) => {
-      const { title, logo, github, url } = project.data;
+      const { title, logo, logoStyle, github, url, note } = project.data;
+      // A logo is what a hand reaches for, so its tile goes to the project itself: the site, else the code.
+      // The links under the words say the same, so the tile stays out of the tab order and out of earshot.
+      const home = url ?? github;
+      const Tile = home ? 'a' : 'span';
       return (
         <li class="repo">
-          {logo && <Image src={logo} alt="" width={112} height={112} layout="fixed" fit="contain" class="logo" />}
+          {logo && (
+            <Tile class="tile" data-style={logoStyle} href={home} tabindex={home ? -1 : undefined} aria-hidden="true">
+              {logo.format === 'svg' ? (
+                <img src={logo.src} alt="" width="112" height="112" loading="lazy" decoding="async" />
+              ) : (
+                <Image src={logo} alt="" width={112} height={112} widths={[112, 160, 224]} sizes="(max-width: 34rem) 52px, 112px" layout="none" />
+              )}
+            </Tile>
+          )}
           <div class="repo-text">
-            <h2>{title}{project.data.featured && <span class="featured-badge">Featured</span>}</h2>
+            <h2>{title}{project.data.featured && <>{' '}<span class="featured-badge">Featured</span></>}</h2>
             <div class="prose repo-body"><Content /></div>
             <p class="links">
               {github && <a href={github}>Code <Icon name="arrow-up-right" /></a>}
               {url && <a href={url}>Website <Icon name="arrow-up-right" /></a>}
+              {note && <a href={note}>Note</a>}
             </p>
           </div>
         </li>
@@ -92,8 +105,10 @@ const repos = await Promise.all(
     }
   }
 
+  /* After a real space, so a screen reader says "dotfiles Featured", not "dotfilesFeatured". The space and
+     this margin make the same gap the margin alone used to. */
   .featured-badge {
-    margin-left: 0.6em;
+    margin-left: 0.2em;
     padding: 0.15em 0.5em;
     border-radius: 3px;
     background: var(--accent);
@@ -112,20 +127,69 @@ const repos = await Promise.all(
     border-top: 1px solid var(--rule);
   }
 
-  .logo {
+  /* Every logo sits in the same rounded tile, so a column of very different logos reads as one shelf.
+     The corners are the app icons' own (they are drawn with 23-24% corners), so an icon fills its tile
+     exactly and no sliver of its transparent corner shows. */
+  .tile {
     grid-column: 2;
     grid-row: 1;
+    position: relative;
+    display: block;
     width: 112px;
     height: 112px;
-    object-fit: contain;
-    border-radius: var(--radius);
+    border-radius: 25%;
+    overflow: hidden;
+    isolation: isolate;
+    background: var(--paper-raised);
+    transition: transform 0.2s var(--ease-out);
   }
 
-  /* Logos are drawn for white paper (homelab's name is black ink), so at night they sit on a light card. */
+  /* A hairline in ink, drawn over the art: it rims a light tile on paper and a dark icon at night alike. */
+  .tile::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ink) 12%, transparent);
+    pointer-events: none;
+  }
+
+  .tile img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 12%;
+    object-fit: contain;
+  }
+
+  .tile[data-style='icon'] img {
+    padding: 0;
+    object-fit: cover;
+  }
+
+  .tile[data-style='mark'] img {
+    padding: 14%;
+  }
+
+  /* Drawings were made on white paper: multiplied, the tile's own paper shows through their white. */
+  .tile[data-style='drawing'] img {
+    mix-blend-mode: multiply;
+  }
+
+  /* They are drawn in dark ink too, so at night their tile stays light. Marks redraw themselves. */
   @media (prefers-color-scheme: dark) {
-    .logo {
+    .tile[data-style='drawing'] {
       background: #f4f1e6;
-      padding: 6px;
+    }
+  }
+
+  a.tile:hover {
+    transform: translateY(-2px);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    a.tile:hover {
+      transform: none;
     }
   }
 
@@ -151,21 +215,41 @@ const repos = await Promise.all(
     font-size: 0.95em;
   }
 
-  /* On a phone the picture sits above the words, small. */
+  /* On a phone the tile sits beside the title, as an app's icon sits beside its name, and the words
+     run the full width below: above the title, it cost every project a screen's worth of height. */
   @media (max-width: 34rem) {
     .repo {
-      grid-template-columns: 1fr;
-      gap: 0.8em;
+      grid-template-columns: auto 1fr;
+      column-gap: 0.85em;
+      row-gap: 0;
     }
 
-    .logo {
+    .tile {
       grid-column: 1;
-      width: 72px;
-      height: 72px;
+      width: 52px;
+      height: 52px;
+      align-self: center;
     }
 
     .repo-text {
-      grid-row: 2;
+      display: contents;
+    }
+
+    .repo h2 {
+      grid-column: 2;
+      grid-row: 1;
+      align-self: center;
+      margin: 0;
+    }
+
+    .repo:not(:has(.tile)) h2,
+    .repo-body,
+    .links {
+      grid-column: 1 / -1;
+    }
+
+    .repo-body {
+      margin-top: 0.75em;
     }
   }
 </style>

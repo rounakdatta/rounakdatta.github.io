@@ -3,6 +3,7 @@ featured: true
 title: "dotfiles"
 github: "https://github.com/rounakdatta/dotfiles"
 logo: "../../assets/images/projects/dotfiles_logo.jpg"
+note: "/notes/alexander-nixinton/"
 order: 3
 ---
 
