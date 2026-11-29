@@ -1,7 +1,7 @@
 // The projects page: every project's logo sits in the same rounded tile, so very different logos
 // (app icons, drawings made for white paper, flat marks) read as one shelf.
 import { test, expect, type Page } from '@playwright/test';
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import sharp from 'sharp';
 import { DIST, readWholePage } from './site';
@@ -91,7 +91,15 @@ async function shelfHolds(page: Page, size: number) {
     // everything else is fitted whole. (A non-square drawing was once cropped square, losing the homelab
     // whale's tail; `cover` in the CSS would do the same to the picture without touching the file.)
     expect(t.fit, `${t.title} is fitted ${t.style === 'icon' ? 'edge to edge' : 'whole'}`).toBe(t.style === 'icon' ? 'cover' : 'contain');
-    if (!/\.svg(\?|$)/.test(t.src!)) {
+    // The file suits the style it was given: an icon is square (anything else would be cropped to fill),
+    // a mark is an SVG, and an SVG that restyles itself for the night is a mark (on a drawing's light tile
+    // its night ink would be light on light).
+    const svg = /\.svg(\?|$)/.test(t.src!);
+    if (t.style === 'icon') expect(t.natural[0], `${t.title}, an icon, is square`).toBe(t.natural[1]);
+    if (t.style === 'mark') expect(svg, `${t.title}, a mark, is an SVG`).toBe(true);
+    if (svg && /prefers-color-scheme/.test(readFileSync(join(DIST, new URL(t.src!).pathname), 'utf8')))
+      expect(t.style, `${t.title} restyles itself for the night`).toBe('mark');
+    if (!svg) {
       const { width, height } = await sharp(sourceOf(t.src!)).metadata();
       expect(t.natural[0] / t.natural[1], `${t.title}'s logo keeps its shape`).toBeCloseTo(width! / height!, 1);
     }
@@ -219,7 +227,11 @@ test.describe('at night', () => {
     const night = await shelfHolds(page, 112);
     const marks = (await tiles(page)).filter((t) => t.style === 'mark');
     expect(marks.length).toBeGreaterThan(0);
-    for (const { title } of marks) expect(night.get(title)! / day.get(title)!, `${title} at night against by day`).toBeGreaterThan(0.8);
+    // Both ways: a mark that loses its ink by day (and keeps it at night) is as broken as the reverse.
+    for (const { title } of marks) {
+      const [d, n] = [day.get(title)!, night.get(title)!];
+      expect(Math.min(d, n) / Math.max(d, n), `${title} at night against by day`).toBeGreaterThan(0.8);
+    }
   });
 
   test('a drawing made for white paper keeps a light tile, and a mark’s tile follows the page', async ({ page }) => {

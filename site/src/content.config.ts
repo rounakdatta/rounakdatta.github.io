@@ -29,11 +29,12 @@ const projects = defineCollection({
       github: z.url().optional(),
       logo: image().optional(),
       /**
-       * How the logo sits in its rounded tile. An 'icon' is an app icon and fills it edge to edge. A
-       * 'drawing' was made for white paper, so its tile stays light at night too. A 'mark' is an SVG
-       * that draws itself for both, so its tile follows the page.
+       * How the logo sits in its rounded tile, required with a logo. An 'icon' is a square app icon and
+       * fills it edge to edge. A 'drawing' was made for white paper, so its tile stays light at night too.
+       * A 'mark' is an SVG that draws itself for both, so its tile follows the page. (There is no default:
+       * an app icon left to one sat shrunk in a paper frame, and nothing looked wrong to a test.)
        */
-      logoStyle: z.enum(['icon', 'drawing', 'mark']).default('drawing'),
+      logoStyle: z.enum(['icon', 'drawing', 'mark']).optional(),
       /** A note on this site about the project, as a path ('/notes/godfs/'). */
       note: z.string().optional(),
       /** A page on this site that is the project (the fitness journal, the reading list). */
@@ -42,6 +43,9 @@ const projects = defineCollection({
       featured: z.boolean().default(false),
       order: z.number().default(0),
       draft: z.boolean().default(false),
+    }).refine((p) => !p.logo || p.logoStyle, {
+      message: "a logo needs a logoStyle: 'icon', 'drawing' or 'mark'",
+      path: ['logoStyle'],
     }),
 });
 

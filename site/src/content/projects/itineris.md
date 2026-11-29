@@ -3,6 +3,7 @@ title: "itineris"
 github: "https://github.com/rounakdatta/itineris"
 url: "https://itineris.world"
 logo: "../../assets/images/projects/itineris_logo.png"
+logoStyle: drawing
 order: 7
 ---
 
