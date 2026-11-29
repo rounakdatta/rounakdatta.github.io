@@ -4,7 +4,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import sharp from 'sharp';
-import { readWholePage } from './site';
+import { DIST, readWholePage } from './site';
 
 const LOGOS = join(import.meta.dirname, '..', 'src', 'assets', 'images', 'projects');
 
@@ -63,6 +63,31 @@ function luminance(css: string) {
   return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
 }
 
+/** A tile as it was drawn on screen, in CSS pixels, so boxes measured in CSS pixels land on the right pixels. */
+async function photograph(page: Page, selector: string, i: number) {
+  const shot = await page.locator(`${selector} >> nth=${i}`).screenshot({ scale: 'css' });
+  const { data, info } = await sharp(shot).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  return { width: info.width, height: info.height, px: (x: number, y: number) => { const at = (y * info.width + x) * info.channels; return [data[at], data[at + 1], data[at + 2]]; } };
+}
+
+test('every logo can be seen: part of each tile is drawn, not bare paper', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/projects/');
+  await readWholePage(page);
+  const shelf = await tiles(page);
+  expect(shelf.length).toBeGreaterThan(8);
+  for (const [i, t] of shelf.entries()) {
+    const shot = await photograph(page, '.repo .tile', i);
+    const paper = channels(t.paper!), P = [paper.r * 255, paper.g * 255, paper.b * 255];
+    // Away from the rim, where the corners and the hairline are drawn whatever the logo does.
+    let drawn = 0, all = 0;
+    for (let y = 8; y < shot.height - 8; y++)
+      for (let x = 8; x < shot.width - 8; x++, all++) if (shot.px(x, y).some((c, k) => Math.abs(c - P[k]) > 30)) drawn++;
+    // A logo that failed to show (hidden, transparent, never painted) leaves only the tile's paper.
+    expect(drawn / all, `${t.title}: part of its tile is the logo`).toBeGreaterThan(0.03);
+  }
+});
+
 test('every project shows its whole logo, in a tile the same size and shape as all the others', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/projects/');
@@ -114,36 +139,33 @@ test('a drawing made on white paper shows no white box inside its tile', async (
   await page.goto('/projects/');
   await readWholePage(page);
   const drawings = (await tiles(page)).filter((t) => t.style === 'drawing');
-  // At least one must have a paper backdrop of its own (dotfiles does), or this proves nothing.
-  const opaque = await Promise.all(drawings.map(async (t) => !(await sharp(sourceOf(t.src!)).metadata()).hasAlpha));
+  // Whether the file the browser drew is opaque: having an alpha channel is not the same as using it, and a
+  // build that flattened transparency (to black, say) would leave a box the source never had.
+  const opaque = await Promise.all(drawings.map(async (t) => (await sharp(join(DIST, new URL(t.src!).pathname)).stats()).isOpaque));
+  // At least one must have a backdrop of its own (dotfiles does), or the backdrop check proves nothing.
   expect(opaque, 'a drawing with a backdrop of its own').toContain(true);
   for (const [i, t] of drawings.entries()) {
     // By day too the tile is paper: a dark tile would hide the multiplied drawing and pass the checks below.
     expect(luminance(t.paper!), `${t.title}'s tile is paper-light by day`).toBeGreaterThan(0.7);
-    // CSS pixels, so the picture's box (measured in CSS pixels) lands on the same pixels at any density.
-    const shot = await page.locator(`.tile[data-style="drawing"] >> nth=${i}`).screenshot({ scale: 'css' });
-    const { data, info } = await sharp(shot).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    const shot = await photograph(page, '.tile[data-style="drawing"]', i);
     const paper = channels(t.paper!), P = [paper.r * 255, paper.g * 255, paper.b * 255];
     const { x, y, w, h } = t.drawn!;
-    let lighter = 0, inked = 0, all = 0;
+    let lighter = 0;
     const colours = new Map<string, number>();
     for (let row = Math.ceil(y) + 2; row < Math.floor(y + h) - 2; row++)
       for (let col = Math.ceil(x) + 2; col < Math.floor(x + w) - 2; col++) {
-        const at = (row * info.width + col) * info.channels, px = [data[at], data[at + 1], data[at + 2]];
-        all++;
+        const px = shot.px(col, row);
         if (px.some((c, k) => c > P[k] + 3)) lighter++;
-        if (px.some((c, k) => c < P[k] - 30)) inked++;
         const key = px.map((c) => c >> 2).join();
         colours.set(key, (colours.get(key) ?? 0) + 1);
       }
-    // The drawing is there at all: part of the picture is ink. Hidden art would leave only paper.
-    expect(inked / all, `${t.title}: part of the picture is ink`).toBeGreaterThan(0.03);
     // Multiplied onto the tile, nothing in a drawing can be lighter than the tile's paper: its white becomes
     // the paper. Pasted on top instead, a white backdrop is lighter everywhere it shows.
     expect(lighter, `${t.title}: pixels lighter than the tile's paper`).toBe(0);
     // A drawing with a backdrop of its own: that backdrop becomes the paper exactly, so the paper is what most
     // of the picture is. A grey backdrop (dotfiles' JPEG before its levels were lifted) multiplied to a darker
-    // box. (A transparent drawing has no backdrop to test, and may well be mostly ink.)
+    // box. (A transparent drawing has no backdrop to test, and may well be mostly ink; that it shows at all is
+    // the test above.)
     if (opaque[i]) {
       const commonest = [...colours].sort((a, b) => b[1] - a[1])[0][0].split(',').map(Number);
       expect(Math.max(...commonest.map((c, k) => Math.abs(c - (P[k] >> 2)))), `${t.title}: its backdrop is the tile's paper`).toBeLessThanOrEqual(1);
