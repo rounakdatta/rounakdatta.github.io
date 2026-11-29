@@ -40,7 +40,7 @@ const repos = await Promise.all(
               {logo.format === 'svg' ? (
                 <img src={logo.src} alt="" width="112" height="112" loading="lazy" decoding="async" />
               ) : (
-                <Image src={logo} alt="" width={112} height={112} widths={[112, 160, 224]} sizes="(max-width: 34rem) 52px, 112px" layout="none" />
+                <Image src={logo} alt="" width={112} height={112} widths={[112, 160, 224]} sizes="(max-width: 34rem) 52px, 112px" fit="contain" layout="none" />
               )}
             </Tile>
           )}

@@ -1,9 +1,22 @@
 // The projects page: every project's logo sits in the same rounded tile, so very different logos
 // (app icons, drawings made for white paper, flat marks) read as one shelf.
 import { test, expect, type Page } from '@playwright/test';
+import { readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import sharp from 'sharp';
 import { readWholePage } from './site';
 
-/** Each project row's tile, as drawn: its box, its corners, its own paper, and whether its logo loaded. */
+const LOGOS = join(import.meta.dirname, '..', 'src', 'assets', 'images', 'projects');
+
+/** The source file a built logo was made from: `homelab_logo.DUlx….webp` came from `homelab_logo.png`. */
+function sourceOf(builtUrl: string) {
+  const base = builtUrl.split('/').pop()!.split('.')[0];
+  const file = readdirSync(LOGOS).find((name) => name.split('.')[0] === base);
+  if (!file) throw new Error(`no source for ${builtUrl}`);
+  return join(LOGOS, file);
+}
+
+/** Each project row's tile, as drawn: its kind, box, corners, paper, and the logo it loaded. */
 async function tiles(page: Page) {
   return page.locator('.repo').evaluateAll((rows) =>
     rows.map((row) => {
@@ -17,34 +30,59 @@ async function tiles(page: Page) {
         height: box?.height,
         radius: tile && getComputedStyle(tile).borderTopLeftRadius,
         paper: tile && getComputedStyle(tile).backgroundColor,
-        loaded: !!img && img.complete && img.naturalWidth > 0,
+        src: img?.currentSrc,
+        natural: img && img.complete ? [img.naturalWidth, img.naturalHeight] : [0, 0],
+        // Where the picture itself is drawn in the tile: inside the img's padding, fitted whole (contain).
+        drawn: (() => {
+          if (!tile || !img || !img.naturalWidth) return null;
+          const t = tile.getBoundingClientRect(), b = img.getBoundingClientRect(), s = getComputedStyle(img);
+          const x = b.x - t.x + parseFloat(s.paddingLeft), y = b.y - t.y + parseFloat(s.paddingTop);
+          const w = b.width - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
+          const h = b.height - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom);
+          const scale = Math.min(w / img.naturalWidth, h / img.naturalHeight);
+          const dw = img.naturalWidth * scale, dh = img.naturalHeight * scale;
+          return { x: x + (w - dw) / 2, y: y + (h - dh) / 2, w: dw, h: dh };
+        })(),
       };
     }),
   );
 }
 
-/** Relative luminance of a computed rgb()/color() colour, 0 (black) to 1 (white). */
-function luminance(css: string) {
-  const [r, g, b] = (css.match(/[\d.]+/g) ?? []).map(Number);
+/** A computed colour's channels: rgb(), rgba() or color(srgb …), with alpha (1 when not given). */
+function channels(css: string) {
+  const n = (css.match(/[\d.]+/g) ?? []).map(Number);
   const scale = css.startsWith('color(') ? 1 : 255;
-  const lin = (c: number) => ((c /= scale) <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  return { r: n[0] / scale, g: n[1] / scale, b: n[2] / scale, alpha: n[3] ?? 1 };
+}
+
+/** Relative luminance, 0 (black) to 1 (white). */
+function luminance(css: string) {
+  const { r, g, b } = channels(css);
+  const lin = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
   return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
 }
 
-test('every project shows its logo, in a tile the same size and shape as all the others', async ({ page }) => {
+test('every project shows its whole logo, in a tile the same size and shape as all the others', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/projects/');
   await readWholePage(page);
   const shelf = await tiles(page);
   expect(shelf.length).toBeGreaterThan(8);
   for (const tile of shelf) {
-    expect(tile.loaded, `${tile.title}'s logo`).toBe(true);
+    expect(tile.natural[0], `${tile.title}'s logo loaded`).toBeGreaterThan(0);
     expect([tile.width, tile.height], tile.title).toEqual([112, 112]);
-    expect(tile.radius, tile.title).toBe(shelf[0].radius);
+    // An app icon's own corners are 23-24%: a squarer tile would show their transparent corners.
+    expect(tile.radius, tile.title).toBe('25%');
+    // Nothing is cut to fit: the image arrives in its source's own shape. (A non-square drawing was
+    // once cropped square, losing the homelab whale's tail.)
+    if (!/\.svg(\?|$)/.test(tile.src!)) {
+      const { width, height } = await sharp(sourceOf(tile.src!)).metadata();
+      expect(tile.natural[0] / tile.natural[1], `${tile.title}'s logo keeps its shape`).toBeCloseTo(width! / height!, 1);
+    }
   }
 });
 
-test('a tile goes where its first link goes, the site else the code, and the keyboard and screen readers skip it', async ({ page }) => {
+test('a tile goes where the first link goes, the site else the code, and the keyboard and screen readers skip it', async ({ page }) => {
   await page.goto('/projects/');
   const rows = await page.locator('.repo').evaluateAll((rows) =>
     rows.map((row) => {
@@ -52,7 +90,8 @@ test('a tile goes where its first link goes, the site else the code, and the key
       const tile = row.querySelector('.tile')!;
       return {
         title: row.querySelector('h2')!.firstChild!.textContent!.trim(),
-        expected: link('Website') ?? link('Code'),
+        expected: link('Website') ?? link('Code') ?? null,
+        tag: tile.tagName,
         href: tile.getAttribute('href'),
         tabindex: tile.getAttribute('tabindex'),
         hidden: tile.getAttribute('aria-hidden'),
@@ -61,10 +100,43 @@ test('a tile goes where its first link goes, the site else the code, and the key
   );
   expect(rows.length).toBeGreaterThan(8);
   for (const row of rows) {
-    expect(row.expected, `${row.title} has a link to go to`).toBeTruthy();
-    expect(row.href, row.title).toBe(row.expected);
+    // A project with nowhere to go keeps a tile that goes nowhere either.
+    expect([row.tag, row.href], row.title).toEqual(row.expected ? ['A', row.expected] : ['SPAN', null]);
     // The same place is one tab away in words, so the tile would only be a second stop saying nothing.
-    expect([row.tabindex, row.hidden], row.title).toEqual(['-1', 'true']);
+    expect(row.hidden, row.title).toBe('true');
+    if (row.expected) expect(row.tabindex, row.title).toBe('-1');
+  }
+});
+
+test('a drawing made on white paper shows no white box inside its tile', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/projects/');
+  await readWholePage(page);
+  const drawings = (await tiles(page)).filter((t) => t.style === 'drawing');
+  // At least one must have a paper backdrop of its own (dotfiles does), or this proves nothing.
+  const opaque = await Promise.all(drawings.map(async (t) => !(await sharp(sourceOf(t.src!)).metadata()).hasAlpha));
+  expect(opaque, 'a drawing with a backdrop of its own').toContain(true);
+  for (const [i, t] of drawings.entries()) {
+    const shot = await page.locator(`.tile[data-style="drawing"] >> nth=${i}`).screenshot();
+    const { data, info } = await sharp(shot).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    const paper = channels(t.paper!), P = [paper.r * 255, paper.g * 255, paper.b * 255];
+    const { x, y, w, h } = t.drawn!;
+    let lighter = 0;
+    const colours = new Map<string, number>();
+    for (let row = Math.ceil(y) + 2; row < Math.floor(y + h) - 2; row++)
+      for (let col = Math.ceil(x) + 2; col < Math.floor(x + w) - 2; col++) {
+        const at = (row * info.width + col) * info.channels, px = [data[at], data[at + 1], data[at + 2]];
+        if (px.some((c, k) => c > P[k] + 3)) lighter++;
+        const key = px.map((c) => c >> 2).join();
+        colours.set(key, (colours.get(key) ?? 0) + 1);
+      }
+    // Multiplied onto the tile, nothing in a drawing can be lighter than the tile's paper: its white becomes
+    // the paper. Pasted on top instead, a white backdrop is lighter everywhere it shows.
+    expect(lighter, `${t.title}: pixels lighter than the tile's paper`).toBe(0);
+    // And its backdrop becomes the paper exactly, so the paper is what most of the picture is. A grey
+    // backdrop (dotfiles' JPEG before its levels were lifted) multiplied to a darker box.
+    const commonest = [...colours].sort((a, b) => b[1] - a[1])[0][0].split(',').map(Number);
+    expect(Math.max(...commonest.map((c, k) => Math.abs(c - (P[k] >> 2)))), `${t.title}: its commonest colour is the tile's paper`).toBeLessThanOrEqual(1);
   }
 });
 
@@ -97,6 +169,7 @@ test.describe('at night', () => {
     // Both kinds are on the page, or this proves nothing.
     expect(drawings.length).toBeGreaterThan(0);
     expect(marks.length).toBeGreaterThan(0);
+    for (const t of [...drawings, ...marks]) expect(channels(t.paper!).alpha, `${t.title}'s tile has paper`).toBe(1);
     for (const t of drawings) expect(luminance(t.paper!), `${t.title}'s tile`).toBeGreaterThan(0.7);
     for (const t of marks) expect(luminance(t.paper!), `${t.title}'s tile`).toBeLessThan(0.05);
   });
