@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- eie's own favicon: two hosts, and everything they share. -->
+  <circle cx="37" cy="50" r="24" fill="#d4522f" />
+  <circle cx="63" cy="50" r="24" fill="#2b5ba6" fill-opacity=".85" />
+</svg>
