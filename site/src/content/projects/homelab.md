@@ -1,11 +1,10 @@
 ---
 featured: true
 title: "homelab.setup"
+description: "A garden that keeps gardening itself"
 github: "https://github.com/rounakdatta/homelab.setup"
 logo: "../../assets/images/projects/homelab_logo.png"
 logoStyle: drawing
 note: "/notes/homelab/"
 order: 2
 ---
-
-"Free as in ~beer~ freedom" software used to be a thing, now it's mostly a dream. With self-hosting software on your own hardware beside your couch, you get to live that dream. It's a garden that keeps gardening itself.

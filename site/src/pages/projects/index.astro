@@ -1,6 +1,6 @@
 ---
 import { Image } from 'astro:assets';
-import { getCollection, render } from 'astro:content';
+import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Icon from '../../components/Icon.astro';
 
@@ -8,12 +8,10 @@ const all = (await getCollection('projects', ({ data }) => !data.draft)).sort((a
 
 // The Reading and Fitness projects live on this site, so they lead as tiles of their own.
 const special = all.filter((p) => p.data.internalUrl);
-const repos = await Promise.all(
-  all.filter((p) => !p.data.internalUrl).map(async (project) => ({ project, Content: (await render(project)).Content })),
-);
+const repos = all.filter((p) => !p.data.internalUrl);
 ---
 
-<BaseLayout title="Projects" description="Software Rounak Datta builds and keeps building: a self-hosted homelab, Nix dotfiles, Hacker News as a tower you can listen to, a podcast turned newspaper, and more.">
+<BaseLayout title="Projects" description="Software Rounak Datta builds and keeps building: a self-hosted homelab, Hacker News as a tower that talks, a podcast as a newspaper, lyrics on a watch, and more.">
   <h1>Projects</h1>
 
   {special.length > 0 && (
@@ -26,32 +24,30 @@ const repos = await Promise.all(
     </div>
   )}
 
-  <ul class="repos">
-    {repos.map(({ project, Content }) => {
-      const { title, logo, logoStyle, github, url, note } = project.data;
-      // A logo is what a hand reaches for, so its tile goes to the project itself: the site, else the code.
-      // The links under the words say the same, so the tile stays out of the tab order and out of earshot.
+  <ul class="matrix">
+    {repos.map(({ data }) => {
+      const { title, description, logo, logoStyle, github, url, note, featured } = data;
+      // The name opens the project itself, its site else its code, and its link stretches over the whole cell.
       const home = url ?? github;
-      const Tile = home ? 'a' : 'span';
       return (
-        <li class="repo">
+        <li class="cell">
           {logo && (
-            <Tile class="tile" data-style={logoStyle} href={home} tabindex={home ? -1 : undefined} aria-hidden="true">
+            <span class="logo" data-style={logoStyle}>
               {logo.format === 'svg' ? (
-                <img src={logo.src} alt="" width="112" height="112" loading="lazy" decoding="async" />
+                <img src={logo.src} alt="" width="56" height="56" loading="lazy" decoding="async" />
               ) : (
-                <Image src={logo} alt="" width={112} height={112} widths={[112, 160, 224]} sizes="(max-width: 34rem) 52px, 112px" fit="contain" layout="none" />
+                <Image src={logo} alt="" width={56} height={56} widths={[56, 112, 168]} sizes="(max-width: 34rem) 52px, 56px" fit="contain" layout="none" />
               )}
-            </Tile>
+            </span>
           )}
-          <div class="repo-text">
-            <h2>{title}{project.data.featured && <>{' '}<span class="featured-badge">Featured</span></>}</h2>
-            <div class="prose repo-body"><Content /></div>
+          <div class="words">
+            <h2>{home ? <a class="name" href={home}>{title}</a> : title}{featured && <>{' '}<span class="featured-badge">Featured</span></>}</h2>
+            {description && <p class="line">{description}</p>}
             <p class="links">
-              {github && <a href={github} data-link="code">Code <Icon name="arrow-up-right" /></a>}
-              {/* A project that is live says where: its own address, not "Website". */}
-              {url && <a href={url} data-link="site">{new URL(url).host.replace(/^www\./, '')} <Icon name="arrow-up-right" /></a>}
-              {note && <a href={note} data-link="note">Note</a>}
+              {/* A project that is live says where: its own address. */}
+              {url && <a href={url}>{new URL(url).host.replace(/^www\./, '')}<Icon name="arrow-up-right" /></a>}
+              {github && <a href={github}>code<Icon name="arrow-up-right" /></a>}
+              {note && <a href={note}>note</a>}
             </p>
           </div>
         </li>
@@ -61,12 +57,6 @@ const repos = await Promise.all(
 </BaseLayout>
 
 <style>
-  .repos {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
   .special-projects {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
@@ -106,12 +96,10 @@ const repos = await Promise.all(
     }
   }
 
-  /* After a real space, so a screen reader says "dotfiles Featured", not "dotfilesFeatured". The space and
-     this margin make the same gap the margin alone used to. */
+  /* After a real space, so a screen reader says "homelab.setup Featured". */
   .featured-badge {
     margin-left: 0.2em;
     padding: 0.15em 0.5em;
-    border-radius: 3px;
     background: var(--accent);
     color: var(--paper);
     font-size: 0.55em;
@@ -120,42 +108,62 @@ const repos = await Promise.all(
     letter-spacing: 0.02em;
   }
 
-  .repo {
+  /* A matrix ruled in hairlines: the 1px gaps let the rule colour show between cells. Two columns, like the
+     Reading and Fitness tiles above it, so the whole page sits on one grid. */
+  .matrix {
     display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 1.5em;
-    padding: 1.6em 0;
-    border-top: 1px solid var(--rule);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    background: var(--rule);
+    border-block: 1px solid var(--rule);
   }
 
-  /* Every logo sits in the same rounded tile, so a column of very different logos reads as one shelf.
-     The corners are the app icons' own (they are drawn with 23-24% corners), so an icon fills its tile
-     exactly and no sliver of its transparent corner shows. */
-  .tile {
-    grid-column: 2;
-    grid-row: 1;
+  /* Each cell is a specimen: the logo, then its name, one line, and where it lives. (A list item's own
+     margin would open the hairline gaps into bands.) */
+  .cell {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    margin: 0;
+    padding: 1.5em 1.4em 1.35em;
+    background: var(--paper);
+  }
+
+  /* The outer columns keep to the page's own edges. */
+  .cell:nth-child(odd) {
+    padding-left: 0;
+  }
+
+  .cell:nth-child(even) {
+    padding-right: 0;
+  }
+
+  /* Square logos, all one size. An app icon fills its square; a drawing sits on paper (multiplied, so its
+     white drops out, and still light at night: its ink is dark); a mark redraws itself for the night. */
+  .logo {
     position: relative;
     display: block;
-    width: 112px;
-    height: 112px;
-    border-radius: 25%;
+    width: 56px;
+    height: 56px;
+    margin-bottom: 0.9em;
     overflow: hidden;
     isolation: isolate;
     background: var(--paper-raised);
-    transition: transform 0.2s var(--ease-out);
   }
 
-  /* A hairline in ink, drawn over the art: it rims a light tile on paper and a dark icon at night alike. */
-  .tile::after {
+  .logo::after {
     content: '';
     position: absolute;
     inset: 0;
-    border-radius: inherit;
     box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ink) 12%, transparent);
     pointer-events: none;
   }
 
-  .tile img {
+  .logo img {
     display: block;
     width: 100%;
     height: 100%;
@@ -163,95 +171,91 @@ const repos = await Promise.all(
     object-fit: contain;
   }
 
-  .tile[data-style='icon'] img {
+  .logo[data-style='icon'] img {
     padding: 0;
     object-fit: cover;
   }
 
-  .tile[data-style='mark'] img {
+  .logo[data-style='mark'] img {
     padding: 14%;
   }
 
-  /* Drawings were made on white paper: multiplied, the tile's own paper shows through their white. */
-  .tile[data-style='drawing'] img {
+  .logo[data-style='drawing'] img {
     mix-blend-mode: multiply;
   }
 
-  /* They are drawn in dark ink too, so at night their tile stays light. Marks redraw themselves. */
   @media (prefers-color-scheme: dark) {
-    .tile[data-style='drawing'] {
+    .logo[data-style='drawing'] {
       background: #f4f1e6;
     }
   }
 
-  a.tile:hover {
-    transform: translateY(-2px);
+  .cell h2 {
+    margin: 0 0 0.15em;
+    font-size: 1.05em;
+    line-height: 1.25;
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    a.tile:hover {
-      transform: none;
-    }
+  .name {
+    text-decoration: none;
   }
 
-  .repo-text {
-    grid-column: 1;
-    grid-row: 1;
-    min-width: 0;
+  /* The whole cell opens the project; the addresses below sit above that and open their own. */
+  .name::after {
+    content: '';
+    position: absolute;
+    inset: 0;
   }
 
-  .repo h2 {
-    margin: 0 0 0.35em;
-    font-size: 1.2em;
+  .cell:hover .name {
+    color: var(--accent);
   }
 
-  .repo-body :global(p) {
-    margin-bottom: 0.6em;
+  .line {
+    margin: 0 0 0.5em;
+    color: var(--ink-muted);
+    font-size: 0.9em;
+    line-height: 1.4;
   }
 
   .links {
+    position: relative;
     display: flex;
     flex-wrap: wrap;
-    gap: 0.3em 1.25em;
+    gap: 0.2em 1.1em;
     margin: 0;
-    font-size: 0.95em;
+    font-family: var(--font-mono);
+    font-size: 0.66em;
   }
 
-  /* On a phone the tile sits beside the title, as an app's icon sits beside its name, and the words
-     run the full width below: above the title, it cost every project a screen's worth of height. */
+  .links a {
+    color: var(--ink-muted);
+  }
+
+  .links a:hover {
+    color: var(--accent);
+  }
+
+  /* On a phone, one column, and the logo beside the words: stacked, eight cells would be eight screens. */
   @media (max-width: 34rem) {
-    .repo {
-      grid-template-columns: auto 1fr;
-      column-gap: 0.85em;
-      row-gap: 0;
+    .matrix {
+      grid-template-columns: minmax(0, 1fr);
     }
 
-    .tile {
-      grid-column: 1;
+    .cell,
+    .cell:nth-child(odd),
+    .cell:nth-child(even) {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      column-gap: 0.9em;
+      align-items: start;
+      padding: 1.1em 0;
+    }
+
+    .logo {
       width: 52px;
       height: 52px;
-      align-self: center;
-    }
-
-    .repo-text {
-      display: contents;
-    }
-
-    .repo h2 {
-      grid-column: 2;
-      grid-row: 1;
-      align-self: center;
-      margin: 0;
-    }
-
-    .repo:not(:has(.tile)) h2,
-    .repo-body,
-    .links {
-      grid-column: 1 / -1;
-    }
-
-    .repo-body {
-      margin-top: 0.75em;
+      margin-bottom: 0;
     }
   }
 </style>
