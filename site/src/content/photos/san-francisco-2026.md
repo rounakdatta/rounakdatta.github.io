@@ -6,7 +6,7 @@ photos:
     alt: "A cable car climbs a San Francisco street, a passenger hanging off its side, under white clouds and blue sky"
   - src: "../../assets/images/san_francisco_2026/IMG_20260816_155515.jpg"
     alt: "The Castro's rainbow crosswalk stretches across the street as a man walks his dog over it"
-  - src: "../../assets/images/san_francisco_2026/IMG_20260816_164444.jpg"
+  - src: "../../assets/images/san_francisco_2026/IMG_20260816_164455.jpg"
     alt: "A gull stands on a pier railing, the Bay Bridge stretched across the water behind"
   - src: "../../assets/images/san_francisco_2026/IMG-20260816-WA0035.jpg"
     alt: "Street lamps glow through thick night fog along a quiet street lined with parked cars"
