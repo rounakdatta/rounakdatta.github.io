@@ -131,11 +131,11 @@ test('a tile goes where the first link goes, the site else the code, and the key
   await page.goto('/projects/');
   const rows = await page.locator('.repo').evaluateAll((rows) =>
     rows.map((row) => {
-      const link = (label: string) => [...row.querySelectorAll<HTMLAnchorElement>('.links a')].find((a) => a.textContent!.trim() === label)?.getAttribute('href');
+      const link = (kind: string) => row.querySelector(`.links a[data-link="${kind}"]`)?.getAttribute('href');
       const tile = row.querySelector('.tile')!;
       return {
         title: row.querySelector('h2')!.firstChild!.textContent!.trim(),
-        expected: link('Website') ?? link('Code') ?? null,
+        expected: link('site') ?? link('code') ?? null,
         tag: tile.tagName,
         href: tile.getAttribute('href'),
         tabindex: tile.getAttribute('tabindex'),

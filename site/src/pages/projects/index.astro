@@ -48,9 +48,10 @@ const repos = await Promise.all(
             <h2>{title}{project.data.featured && <>{' '}<span class="featured-badge">Featured</span></>}</h2>
             <div class="prose repo-body"><Content /></div>
             <p class="links">
-              {github && <a href={github}>Code <Icon name="arrow-up-right" /></a>}
-              {url && <a href={url}>Website <Icon name="arrow-up-right" /></a>}
-              {note && <a href={note}>Note</a>}
+              {github && <a href={github} data-link="code">Code <Icon name="arrow-up-right" /></a>}
+              {/* A project that is live says where: its own address, not "Website". */}
+              {url && <a href={url} data-link="site">{new URL(url).host.replace(/^www\./, '')} <Icon name="arrow-up-right" /></a>}
+              {note && <a href={note} data-link="note">Note</a>}
             </p>
           </div>
         </li>
@@ -210,7 +211,8 @@ const repos = await Promise.all(
 
   .links {
     display: flex;
-    gap: 1.25em;
+    flex-wrap: wrap;
+    gap: 0.3em 1.25em;
     margin: 0;
     font-size: 0.95em;
   }

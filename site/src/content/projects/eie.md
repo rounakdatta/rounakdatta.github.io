@@ -1,5 +1,5 @@
 ---
-title: "eie"
+title: "Everything is Everything Archival Project"
 github: "https://github.com/rounakdatta/eie"
 url: "https://eie.taptappers.club"
 logo: "../../assets/images/projects/eie_logo.svg"
