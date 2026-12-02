@@ -35,17 +35,17 @@ const PLATES = new Set(['homelab', 'tower-of-hn', 'eie', 'hopkins', 'itineris', 
       return (
         <li class="cell">
           {PLATES.has(id) && <ProjectArt id={id} />}
+          {logo && (
+            <span class="logo" data-style={logoStyle}>
+              {logo.format === 'svg' ? (
+                <img src={logo.src} alt="" width="24" height="24" loading="lazy" decoding="async" />
+              ) : (
+                <Image src={logo} alt="" width={24} height={24} widths={[24, 48, 72]} sizes="24px" fit="contain" layout="none" />
+              )}
+            </span>
+          )}
           <div class="words">
             <h2>
-              {logo && (
-                <span class="logo" data-style={logoStyle}>
-                  {logo.format === 'svg' ? (
-                    <img src={logo.src} alt="" width="24" height="24" loading="lazy" decoding="async" />
-                  ) : (
-                    <Image src={logo} alt="" width={24} height={24} widths={[24, 48, 72]} sizes="24px" fit="contain" layout="none" />
-                  )}
-                </span>
-              )}
               {home ? <a class="name" href={home}>{title}</a> : title}
               {featured && <>{' '}<span class="featured-badge">Featured</span></>}
             </h2>
@@ -187,24 +187,27 @@ const PLATES = new Set(['homelab', 'tower-of-hn', 'eie', 'hopkins', 'itineris', 
     background: var(--paper);
   }
 
+  /* The words share one left edge, and the addresses sit at the foot of every cell, so they line up across
+     a row even when one line wraps. */
   .words {
-    padding: 1.05em 1.15em 1.2em;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 1em 1.15em 1.15em;
   }
 
   .cell h2 {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0 0.5em;
-    margin: 0 0 0.2em;
+    margin: 0 0 0.15em;
     font-size: 1.05em;
     line-height: 1.25;
   }
 
-  /* The project's own logo, small, beside its name: square, like every other mark on the page. */
+  /* The project's own logo is the plate's mark, in its top-left corner, square like every mark on the page. */
   .logo {
-    position: relative;
-    flex: none;
+    position: absolute;
+    z-index: 1;
+    top: 10px;
+    left: 10px;
     display: block;
     width: 24px;
     height: 24px;
@@ -264,7 +267,7 @@ const PLATES = new Set(['homelab', 'tower-of-hn', 'eie', 'hopkins', 'itineris', 
   }
 
   .line {
-    margin: 0 0 0.55em;
+    margin: 0 0 0.7em;
     color: var(--ink-muted);
     font-size: 0.9em;
     line-height: 1.4;
@@ -272,6 +275,7 @@ const PLATES = new Set(['homelab', 'tower-of-hn', 'eie', 'hopkins', 'itineris', 
 
   .links {
     position: relative;
+    margin-top: auto !important;
     display: flex;
     flex-wrap: wrap;
     gap: 0.2em 1.1em;
@@ -295,7 +299,12 @@ const PLATES = new Set(['homelab', 'tower-of-hn', 'eie', 'hopkins', 'itineris', 
     }
 
     .words {
-      padding: 0.95em 0 1.15em;
+      padding: 0.9em 0 1.1em;
+    }
+
+    .logo {
+      top: 8px;
+      left: 8px;
     }
   }
 </style>
