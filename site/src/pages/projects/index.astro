@@ -3,12 +3,15 @@ import { Image } from 'astro:assets';
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Icon from '../../components/Icon.astro';
+import ProjectArt from '../../components/ProjectArt.astro';
 
 const all = (await getCollection('projects', ({ data }) => !data.draft)).sort((a, b) => a.data.order - b.data.order);
 
 // The Reading and Fitness projects live on this site, so they lead as tiles of their own.
 const special = all.filter((p) => p.data.internalUrl);
 const repos = all.filter((p) => !p.data.internalUrl);
+// The projects with a drawn plate (src/components/ProjectArt.astro).
+const PLATES = new Set(['homelab', 'tower-of-hn', 'eie', 'hopkins', 'itineris', 'le-zepp-lean', 'gsecs', 'texas-fold-em']);
 ---
 
 <BaseLayout title="Projects" description="Software Rounak Datta builds and keeps building: a self-hosted homelab, Hacker News as a tower that talks, a podcast as a newspaper, lyrics on a watch, and more.">
@@ -25,23 +28,27 @@ const repos = all.filter((p) => !p.data.internalUrl);
   )}
 
   <ul class="matrix">
-    {repos.map(({ data }) => {
+    {repos.map(({ id, data }) => {
       const { title, description, logo, logoStyle, github, url, note, featured } = data;
       // The name opens the project itself, its site else its code, and its link stretches over the whole cell.
       const home = url ?? github;
       return (
         <li class="cell">
+          {PLATES.has(id) && <ProjectArt id={id} />}
           {logo && (
             <span class="logo" data-style={logoStyle}>
               {logo.format === 'svg' ? (
-                <img src={logo.src} alt="" width="56" height="56" loading="lazy" decoding="async" />
+                <img src={logo.src} alt="" width="24" height="24" loading="lazy" decoding="async" />
               ) : (
-                <Image src={logo} alt="" width={56} height={56} widths={[56, 112, 168]} sizes="(max-width: 34rem) 52px, 56px" fit="contain" layout="none" />
+                <Image src={logo} alt="" width={24} height={24} widths={[24, 48, 72]} sizes="24px" fit="contain" layout="none" />
               )}
             </span>
           )}
           <div class="words">
-            <h2>{home ? <a class="name" href={home}>{title}</a> : title}{featured && <>{' '}<span class="featured-badge">Featured</span></>}</h2>
+            <h2>
+              {home ? <a class="name" href={home}>{title}</a> : title}
+              {featured && <>{' '}<span class="featured-badge">Featured</span></>}
+            </h2>
             {description && <p class="line">{description}</p>}
             <p class="links">
               {/* A project that is live says where: its own address. */}
@@ -54,6 +61,56 @@ const repos = all.filter((p) => !p.data.internalUrl);
       );
     })}
   </ul>
+
+  <script>
+    // Plates move only while they're on screen (data-live), and act out their project (data-play) when their
+    // cell is hovered or focused. On a phone, with no hover, each one acts it out once as it scrolls in and
+    // keeps the ending. Asked for less motion: every plate shows its ending, still, from the start.
+    const arts = [...document.querySelectorAll<HTMLElement>('.cell .art')];
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const hover = matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+    if (still) {
+      for (const art of arts) art.dataset.play = '';
+    } else {
+      const seen = new WeakSet<Element>();
+      const watch = new IntersectionObserver(
+        (entries) => {
+          for (const { target, isIntersecting } of entries) {
+            const art = target as HTMLElement;
+            art.toggleAttribute('data-live', isIntersecting);
+            if (!isIntersecting || seen.has(art)) continue;
+            seen.add(art);
+            art.dataset.play = '';
+            // With a pointer, the arrival is a preview: the story plays once, then waits for the hand.
+            if (hover)
+              setTimeout(() => {
+                if (!art.closest('.cell')!.matches(':hover, :focus-within')) delete art.dataset.play;
+              }, 2600);
+          }
+        },
+        { threshold: 0.5 },
+      );
+      for (const art of arts) watch.observe(art);
+
+      if (hover)
+        for (const art of arts) {
+          const cell = art.closest('.cell')!;
+          const play = () => (art.dataset.play = '');
+          const rest = () => {
+            if (!cell.matches(':hover, :focus-within')) delete art.dataset.play;
+          };
+          cell.addEventListener('pointerenter', play);
+          cell.addEventListener('pointerleave', rest);
+          cell.addEventListener('focusin', play);
+          cell.addEventListener('focusout', () => setTimeout(rest));
+        }
+
+      document.addEventListener('visibilitychange', () => {
+        for (const art of arts) art.toggleAttribute('data-paused', document.hidden);
+      });
+    }
+  </script>
 </BaseLayout>
 
 <style>
@@ -121,35 +178,39 @@ const repos = all.filter((p) => !p.data.internalUrl);
     border-block: 1px solid var(--rule);
   }
 
-  /* Each cell is a specimen: the logo, then its name, one line, and where it lives. (A list item's own
-     margin would open the hairline gaps into bands.) */
+  /* Each cell is a plate and its caption: the drawing above, then the name, one line, and where it lives. */
   .cell {
     position: relative;
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
     margin: 0;
-    padding: 1.5em 1.4em 1.35em;
     background: var(--paper);
   }
 
-  /* The outer columns keep to the page's own edges. */
-  .cell:nth-child(odd) {
-    padding-left: 0;
+  /* The words share one left edge, and the addresses sit at the foot of every cell, so they line up across
+     a row even when one line wraps. */
+  .words {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 1em 1.15em 1.15em;
   }
 
-  .cell:nth-child(even) {
-    padding-right: 0;
+  .cell h2 {
+    margin: 0 0 0.15em;
+    font-size: 1.05em;
+    line-height: 1.25;
   }
 
-  /* Square logos, all one size. An app icon fills its square; a drawing sits on paper (multiplied, so its
-     white drops out, and still light at night: its ink is dark); a mark redraws itself for the night. */
+  /* The project's own logo is the plate's mark, in its top-left corner, square like every mark on the page. */
   .logo {
-    position: relative;
+    position: absolute;
+    z-index: 1;
+    top: 10px;
+    left: 10px;
     display: block;
-    width: 56px;
-    height: 56px;
-    margin-bottom: 0.9em;
+    width: 24px;
+    height: 24px;
     overflow: hidden;
     isolation: isolate;
     background: var(--paper-raised);
@@ -177,7 +238,7 @@ const repos = all.filter((p) => !p.data.internalUrl);
   }
 
   .logo[data-style='mark'] img {
-    padding: 14%;
+    padding: 8%;
   }
 
   .logo[data-style='drawing'] img {
@@ -188,12 +249,6 @@ const repos = all.filter((p) => !p.data.internalUrl);
     .logo[data-style='drawing'] {
       background: #f4f1e6;
     }
-  }
-
-  .cell h2 {
-    margin: 0 0 0.15em;
-    font-size: 1.05em;
-    line-height: 1.25;
   }
 
   .name {
@@ -212,7 +267,7 @@ const repos = all.filter((p) => !p.data.internalUrl);
   }
 
   .line {
-    margin: 0 0 0.5em;
+    margin: 0 0 0.7em;
     color: var(--ink-muted);
     font-size: 0.9em;
     line-height: 1.4;
@@ -220,6 +275,7 @@ const repos = all.filter((p) => !p.data.internalUrl);
 
   .links {
     position: relative;
+    margin-top: auto !important;
     display: flex;
     flex-wrap: wrap;
     gap: 0.2em 1.1em;
@@ -236,26 +292,19 @@ const repos = all.filter((p) => !p.data.internalUrl);
     color: var(--accent);
   }
 
-  /* On a phone, one column, and the logo beside the words: stacked, eight cells would be eight screens. */
+  /* On a phone, one column: each plate the full width, its words below. */
   @media (max-width: 34rem) {
     .matrix {
       grid-template-columns: minmax(0, 1fr);
     }
 
-    .cell,
-    .cell:nth-child(odd),
-    .cell:nth-child(even) {
-      display: grid;
-      grid-template-columns: auto minmax(0, 1fr);
-      column-gap: 0.9em;
-      align-items: start;
-      padding: 1.1em 0;
+    .words {
+      padding: 0.9em 0 1.1em;
     }
 
     .logo {
-      width: 52px;
-      height: 52px;
-      margin-bottom: 0;
+      top: 8px;
+      left: 8px;
     }
   }
 </style>

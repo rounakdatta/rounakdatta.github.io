@@ -1,0 +1,826 @@
+---
+/**
+ * A small ink drawing for each project, a plate in the book: drawn in the site's ink, with one touch of
+ * its burnt orange. Each one moves a little while it is on screen, and acts out what its project does
+ * when its cell is hovered or focused, or once as it scrolls in on a phone. The page's script sets
+ * data-live (on screen) and data-play (the story) on .art. With reduced motion it shows the story's end,
+ * still.
+ */
+interface Props {
+  /** The project's entry id: homelab, tower-of-hn, eie, hopkins, itineris, le-zepp-lean, gsecs, texas-fold-em. */
+  id: string;
+}
+const { id } = Astro.props;
+---
+
+<div class="art" data-art={id} aria-hidden="true">
+  {id === 'homelab' && (
+    <svg viewBox="-17.27 -20.45 363.64 204.55">
+      <path class="ground" d="M76 150H244" />
+      <rect class="sheet" x="122" y="62" width="76" height="88" rx="1.5" />
+      {[68, 88, 108, 128].map((y, i) => (
+        <g>
+          <rect class="ink" x="128" y={y} width="64" height="16" rx="1" />
+          <circle class:list={['led', `led-${i}`, i === 0 && 'led-on']} cx="135.5" cy={y + 8} r="2.2" />
+          <path class="hair" d={`M146 ${y + 5}h38M146 ${y + 8}h38M146 ${y + 11}h38`} />
+        </g>
+      ))}
+      <path class="vine" pathLength="100" d="M186 62C186 50 177 46 179 36S192 20 204 23S219 34 229 26" />
+      <g transform="translate(184 55) rotate(-150)"><path class="leaf" d="M0 0C3-5 10-5 13 0C10 5 3 5 0 0Z" /></g>
+      <g transform="translate(187 57) rotate(-40)"><path class="leaf" d="M0 0C3-5 10-5 13 0C10 5 3 5 0 0Z" /></g>
+      <g transform="translate(179 39) rotate(-165)"><path class="leaf grow g1" d="M0 0C3-5 10-5 13 0C10 5 3 5 0 0Z" /></g>
+      <g transform="translate(197 22) rotate(-70)"><path class="leaf grow g2" d="M0 0C3-5 10-5 13 0C10 5 3 5 0 0Z" /></g>
+      <g transform="translate(214 30) rotate(25)"><path class="leaf grow g3" d="M0 0C3-5 10-5 13 0C10 5 3 5 0 0Z" /></g>
+      <g class="bloom">
+        <circle class="petal" cx="229" cy="20.5" r="3" /><circle class="petal" cx="234.5" cy="24.5" r="3" /><circle class="petal" cx="232.5" cy="31" r="3" />
+        <circle class="petal" cx="225.5" cy="31" r="3" /><circle class="petal" cx="223.5" cy="24.5" r="3" /><circle class="accent" cx="229" cy="26" r="2.6" />
+      </g>
+      <text class="label" x="122" y="164">kanmani · k3s</text>
+    </svg>
+  )}
+
+  {id === 'tower-of-hn' && (
+    <svg viewBox="-13.91 -13.04 347.83 195.65">
+      <path class="ground" d="M76 150H244" />
+      <path class="ink" d="M160 38V25" />
+      <circle class="beacon-ring" cx="160" cy="22" r="3" />
+      <circle class="accent" cx="160" cy="22" r="2.6" />
+      <rect class="sheet" x="138" y="38" width="44" height="112" rx="1" />
+      {[54, 70, 86, 102, 118, 134].map((y) => <path class="hair" d={`M138 ${y}H182`} />)}
+      {[0, 1, 2, 3, 4, 5, 6].map((floor) =>
+        [144, 156.5, 169].map((x) => <rect class:list={['window', `f${floor}`]} x={x} y={38 + floor * 16 + 4} width="7" height="8" />),
+      )}
+      <text class="label" x="188" y="48">#1</text>
+      <text class="label" x="188" y="145">#30</text>
+      <g class="bubble b1"><path class="sheet" d="M100 52h26a4 4 0 0 1 4 4v6a4 4 0 0 1-4 4h-2l6 5-11-5H100a4 4 0 0 1-4-4v-6a4 4 0 0 1 4-4Z" /><path class="dots" d="M105 59h.01M113 59h.01M121 59h.01" /></g>
+      <g class="bubble b2"><path class="sheet" d="M194 84h26a4 4 0 0 1 4 4v6a4 4 0 0 1-4 4h-13l-11 5 6-5h-8a4 4 0 0 1-4-4v-6a4 4 0 0 1 4-4Z" /><path class="dots" d="M199 91h.01M207 91h.01M215 91h.01" /></g>
+      <g class="bubble b3"><path class="sheet" d="M100 116h26a4 4 0 0 1 4 4v6a4 4 0 0 1-4 4h-2l6 5-11-5H100a4 4 0 0 1-4-4v-6a4 4 0 0 1 4-4Z" /><path class="dots" d="M105 123h.01M113 123h.01M121 123h.01" /></g>
+    </svg>
+  )}
+
+  {id === 'eie' && (
+    <svg viewBox="-16.14 -12.55 363.64 204.55">
+      <rect class="sheet back back-2" x="96" y="24" width="128" height="132" rx="1" />
+      <rect class="sheet back back-1" x="96" y="24" width="128" height="132" rx="1" />
+      <g class="front">
+        <rect class="sheet" x="96" y="24" width="128" height="132" rx="1" />
+        <text class="masthead" x="160" y="42" text-anchor="middle">Everything is Everything</text>
+        <path class="ink" d="M104 48H216" /><path class="hair" d="M104 50.5H216" />
+        <text class="label small" x="104" y="58">ed. 128</text>
+        <text class="label small" x="216" y="58" text-anchor="end">2023–2025</text>
+        <rect class="ink" x="104" y="63" width="56" height="40" />
+        <circle class="ink host host-1" cx="125" cy="83" r="11" />
+        <circle class="accent host host-2" cx="139" cy="83" r="11" />
+        <path class="headline" d="M166 67h50M166 73h38" />
+        <path class="hair" d="M166 81h50M166 86h46M166 91h50M166 96h42M166 101h48" />
+        <path class="hair" d="M104 112h34M104 117h34M104 122h30M104 127h34M104 132h34M104 137h26M104 142h34M104 147h31" />
+        <path class="hair" d="M146 112h34M146 117h32M146 122h34M146 127h34M146 132h28M146 137h34M146 142h34M146 147h22" />
+        <path class="hair" d="M188 112h28M188 117h28M188 122h24M188 127h28M188 132h28M188 137h20M188 142h28M188 147h26" />
+      </g>
+    </svg>
+  )}
+
+  {id === 'hopkins' && (
+    <svg viewBox="24.87 19.57 278.26 156.52">
+      <path class="ground" d="M66 150H254" />
+      <g transform="translate(-35.4 -43.8) scale(1.3)">
+        <g class="ring-l"><path class="accent-line" d="M82 102q-6 8 0 16" /><path class="accent-line" d="M74 98q-9 12 0 24" /></g>
+        <g class="ring-r"><path class="accent-line" d="M154 102q6 8 0 16" /><path class="accent-line" d="M162 98q9 12 0 24" /></g>
+        <rect class="sheet" x="84" y="136" width="68" height="10" rx="2" />
+        <path class="sheet" d="M89 136a29 29 0 0 1 58 0Z" />
+        <g class="plunger"><path class="ink" d="M118 107v-7" /><circle class="sheet" cx="118" cy="96" r="4.5" /></g>
+      </g>
+      <g class="reminder">
+        <rect class="sheet" x="176" y="66" width="98" height="56" rx="3" />
+        <text class="note" x="188" y="88">call Ma</text>
+        <text class="label" x="188" y="104">sun · 10:00</text>
+        <rect class="ink" x="252" y="78" width="11" height="11" rx="2" />
+        <path class="tick" pathLength="10" d="M254.5 83.5l2.8 3 4.7-5.5" />
+      </g>
+    </svg>
+  )}
+
+  {id === 'itineris' && (
+    <svg viewBox="8.15 6.46 307.69 173.08">
+      <defs>
+        <mask id="itineris-route" maskUnits="userSpaceOnUse" x="0" y="0" width="320" height="180">
+          <path class="route-reveal" pathLength="100" d="M98 99C112 70 142 60 166 71S208 98 226 109" />
+        </mask>
+      </defs>
+      <path class="sheet" d="M70 44l66-8v114l-66-8Z" />
+      <path class="sheet fold" d="M136 36l66 8v98l-66 8Z" />
+      <path class="sheet" d="M202 44l52-8v114l-52-8Z" />
+      <path class="hair" d="M74 122c22-16 36 2 58-12s38-24 58-10 36 22 60-8" />
+      <path class="route" mask="url(#itineris-route)" d="M98 99C112 70 142 60 166 71S208 98 226 109" />
+      <g><path class="sheet" d="M98 100c-6-8-7-12-7-15a7 7 0 0 1 14 0c0 3-1 7-7 15Z" /><circle class="ink" cx="98" cy="85" r="2.2" /></g>
+      <g><path class="sheet" d="M166 72c-6-8-7-12-7-15a7 7 0 0 1 14 0c0 3-1 7-7 15Z" /><circle class="ink" cx="166" cy="57" r="2.2" /></g>
+      <g class="pin-last"><path class="accent" d="M226 110c-6-8-7-12-7-15a7 7 0 0 1 14 0c0 3-1 7-7 15Z" /><circle class="paper-dot" cx="226" cy="95" r="2.2" /></g>
+      <text class="label small" x="80" y="114">day 1</text>
+      <text class="label small" x="173" y="54">day 2</text>
+      <text class="label small" x="236" y="122">day 3</text>
+      <g class="polaroid">
+        <rect class="sheet" x="208" y="38" width="36" height="40" />
+        <rect class="ink" x="212" y="42" width="28" height="24" />
+        <circle class="accent" cx="233" cy="48" r="2.6" />
+        <path class="ink" d="M212 66l8-10 6 6 5-4 9 8" />
+      </g>
+    </svg>
+  )}
+
+  {id === 'le-zepp-lean' && (
+    <svg viewBox="-17.78 -10.00 355.56 200.00">
+      <g class="zeppelin">
+        <ellipse class="hair-sheet" cx="86" cy="42" rx="24" ry="8" />
+        <path class="hair" d="M62 42l-7-6v12Z M80 50h12v4H80Z M74 36q12-3 24 0" />
+      </g>
+      <text class="label" x="104" y="30">♪</text>
+      <g class="watch">
+        <rect class="sheet" x="141" y="8" width="38" height="36" rx="2" />
+        <rect class="sheet" x="141" y="136" width="38" height="36" rx="2" />
+        <rect class="ink" x="205" y="80" width="5" height="8" rx="1" />
+        <rect class="ink" x="205" y="94" width="5" height="8" rx="1" />
+        <circle class="sheet" cx="160" cy="90" r="46" />
+        <circle class="hair" cx="160" cy="90" r="40" />
+        <text class="lyric" x="160" y="86" text-anchor="middle"><tspan class="w w1">twinkle</tspan> <tspan class="w w2">twinkle</tspan></text>
+        <text class="lyric" x="160" y="100" text-anchor="middle"><tspan class="w w3">little</tspan> <tspan class="w w4">star</tspan></text>
+        <path class="hair" d="M140 112h40" />
+        <path class="progress" pathLength="100" d="M140 112h40" />
+      </g>
+      <g class="bars">
+        {[0, 1, 2, 3, 4].map((i) => <rect class:list={['bar', `bar-${i}`]} x={228 + i * 7} y="92" width="3" height="16" />)}
+      </g>
+    </svg>
+  )}
+
+  {id === 'gsecs' && (
+    <svg viewBox="0.00 10.00 320.00 180.00">
+      <g transform="translate(-24 -15.6) scale(1.15)">
+      <path class="ink" d="M52 104H268" />
+      {['jan', 'jul', 'jan', 'jul', 'jan', 'jul'].map((m, i) => <text class="label" x={70 + i * 36} y="88" text-anchor="middle">{m}</text>)}
+      {["'25", "'25", "'26", "'26", "'27", "'27"].map((y, i) => <text class="label small" x={70 + i * 36} y="124" text-anchor="middle">{y}</text>)}
+      <circle class="paid" cx="70" cy="104" r="6.5" />
+      <circle class="paid" cx="106" cy="104" r="6.5" />
+      <circle class="paid" cx="142" cy="104" r="6.5" />
+      <circle class="next-ring" cx="178" cy="104" r="6.5" />
+      <circle class="next" cx="178" cy="104" r="6.5" />
+      <circle class="future" cx="214" cy="104" r="6.5" />
+      <circle class="future" cx="250" cy="104" r="6.5" />
+      <g class="coin"><circle class="sheet" cx="178" cy="48" r="9" /><text class="rupee" x="178" y="51.5" text-anchor="middle">₹</text></g>
+      <text class="amount" x="178" y="74" text-anchor="middle">+₹1,850</text>
+      </g>
+    </svg>
+  )}
+
+  {id === 'texas-fold-em' && (
+    <svg viewBox="22.55 13.64 290.91 163.64">
+      <path class="ground" d="M60 150H262" />
+      <g class="ledger">
+        <rect class="sheet" x="200" y="54" width="76" height="92" rx="2" />
+        <path class="ink" d="M207 54v92" />
+        <text class="label small" x="214" y="68">firefly</text>
+        <path class="hair" d="M214 80h54M214 92h54M214 104h54M214 116h54M214 128h54" />
+        <path class="row-new" pathLength="10" d="M214 110h34" />
+        <path class="tick" pathLength="10" d="M256 109l2.5 2.5 4.5-5" />
+      </g>
+      <g class="hand">
+        <g class="card c1"><rect class="sheet" x="90" y="76" width="44" height="62" rx="3" /><text class="label small" x="95" y="86">₹240</text><text class="suit" x="112" y="114" text-anchor="middle">♠</text></g>
+        <g class="card c2"><rect class="sheet" x="90" y="76" width="44" height="62" rx="3" /><text class="label small" x="95" y="86">₹65</text><text class="suit" x="112" y="114" text-anchor="middle">♦</text></g>
+        <g class="card c3"><rect class="sheet" x="90" y="76" width="44" height="62" rx="3" /><text class="label small" x="95" y="86">₹1,099</text><text class="suit accent-text" x="112" y="114" text-anchor="middle">♥</text></g>
+      </g>
+    </svg>
+  )}
+</div>
+
+<style>
+  /* The plate: the drawing sits on the page's raised paper, in its ink. */
+  .art {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    background: var(--paper-raised);
+    color: var(--ink);
+    overflow: hidden;
+  }
+
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* One weight of ink throughout, like one pen. */
+  svg :global(*) {
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .ink,
+  .sheet,
+  .leaf,
+  .vine,
+  .route,
+  .hair-sheet {
+    stroke: currentColor;
+    stroke-width: 1.3;
+  }
+
+  .ink,
+  .vine {
+    fill: none;
+  }
+
+  .sheet,
+  .leaf,
+  .petal,
+  .hair-sheet {
+    fill: var(--paper);
+  }
+
+  .hair,
+  .ground {
+    fill: none;
+    stroke: color-mix(in oklab, currentColor 38%, transparent);
+    stroke-width: 1;
+  }
+
+  .hair-sheet {
+    stroke: color-mix(in oklab, currentColor 45%, transparent);
+    stroke-width: 1;
+  }
+
+  .accent,
+  .accent-text {
+    fill: var(--accent);
+  }
+
+  .accent-line {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 1.5;
+  }
+
+  .label {
+    fill: var(--ink-muted);
+    font-family: var(--font-mono);
+    font-size: 7.5px;
+    letter-spacing: 0.02em;
+  }
+
+  .label.small {
+    font-size: 6.5px;
+  }
+
+  /* ---------- homelab: a rack that keeps a garden ---------- */
+  .led {
+    fill: color-mix(in oklab, currentColor 30%, transparent);
+  }
+
+  .led-on {
+    fill: var(--accent);
+  }
+
+  .petal {
+    stroke: color-mix(in oklab, currentColor 70%, transparent);
+    stroke-width: 1;
+  }
+
+  .vine {
+    stroke-dasharray: 100;
+    stroke-dashoffset: 72;
+    transition: stroke-dashoffset 1s cubic-bezier(0.33, 1, 0.68, 1);
+  }
+
+  .grow,
+  .bloom {
+    transform: scale(0);
+    transform-box: fill-box;
+    transform-origin: 0% 50%;
+    transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .bloom {
+    transform-origin: 50% 50%;
+  }
+
+  .art[data-play] .vine {
+    stroke-dashoffset: 0;
+  }
+
+  .art[data-play] .grow,
+  .art[data-play] .bloom {
+    transform: scale(1);
+  }
+
+  .art[data-play] .g1 { transition-delay: 0.35s; }
+  .art[data-play] .g2 { transition-delay: 0.55s; }
+  .art[data-play] .g3 { transition-delay: 0.75s; }
+  .art[data-play] .bloom { transition-delay: 0.95s; }
+
+  .art[data-live] .led {
+    animation: blink 2.6s steps(1, end) infinite;
+  }
+
+  .art[data-live] .led-1 { animation-delay: -0.7s; animation-duration: 1.9s; }
+  .art[data-live] .led-2 { animation-delay: -1.3s; animation-duration: 3.1s; }
+  .art[data-live] .led-3 { animation-delay: -0.2s; animation-duration: 2.3s; }
+
+  @keyframes blink {
+    0%, 70% { opacity: 1; }
+    72%, 100% { opacity: 0.25; }
+  }
+
+  /* ---------- Tower of HN: floors that talk ---------- */
+  .window {
+    fill: var(--paper);
+    stroke: color-mix(in oklab, currentColor 55%, transparent);
+    stroke-width: 0.8;
+    transition: fill 0.35s;
+  }
+
+  .art[data-play] .window {
+    fill: color-mix(in oklab, var(--accent) 38%, var(--paper));
+  }
+
+  .art[data-play] .window.f0 {
+    fill: var(--accent);
+  }
+
+  /* The windows light up from the ground floor to the top story. */
+  .art[data-play] .f6 { transition-delay: 0s; }
+  .art[data-play] .f5 { transition-delay: 0.1s; }
+  .art[data-play] .f4 { transition-delay: 0.2s; }
+  .art[data-play] .f3 { transition-delay: 0.3s; }
+  .art[data-play] .f2 { transition-delay: 0.4s; }
+  .art[data-play] .f1 { transition-delay: 0.5s; }
+  .art[data-play] .f0 { transition-delay: 0.6s; }
+
+  .beacon-ring {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 1;
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: 50% 50%;
+  }
+
+  .dots {
+    stroke: currentColor;
+    stroke-width: 2.4;
+  }
+
+  .bubble {
+    opacity: 0;
+    transform: scale(0.6);
+    transform-box: fill-box;
+    transform-origin: 100% 100%;
+  }
+
+  .b2 {
+    transform-origin: 0% 100%;
+  }
+
+  .art[data-live] .beacon-ring {
+    animation: beacon 2.4s cubic-bezier(0.2, 0.6, 0.4, 1) infinite;
+  }
+
+  .art[data-live] .bubble {
+    animation: talk 6s ease-in-out infinite;
+  }
+
+  .art[data-live] .b2 { animation-delay: 2s; }
+  .art[data-live] .b3 { animation-delay: 4s; }
+
+  @keyframes beacon {
+    0% { opacity: 0.9; transform: scale(1); }
+    100% { opacity: 0; transform: scale(3.4); }
+  }
+
+  @keyframes talk {
+    0%, 4% { opacity: 0; transform: scale(0.6); }
+    9%, 28% { opacity: 1; transform: scale(1); }
+    33%, 100% { opacity: 0; transform: scale(0.85); }
+  }
+
+  /* ---------- Everything is Everything: every edition ---------- */
+  .masthead {
+    fill: currentColor;
+    font-family: var(--font-serif);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+  }
+
+  .headline {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3;
+  }
+
+  .front,
+  .back {
+    transform-box: view-box;
+    transform-origin: 160px 156px;
+    transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .front {
+    transform: rotate(-1.5deg);
+  }
+
+  .back-1 {
+    transform: rotate(-1.5deg);
+  }
+
+  .back-2 {
+    transform: rotate(-1.5deg);
+  }
+
+  .art[data-play] .front {
+    transform: rotate(-3deg) translate(-6px, -4px);
+  }
+
+  .art[data-play] .back-1 {
+    transform: rotate(3deg) translate(8px, -2px);
+  }
+
+  .art[data-play] .back-2 {
+    transform: rotate(8deg) translate(20px, 0);
+  }
+
+  .host {
+    transform-box: fill-box;
+    transform-origin: 50% 50%;
+  }
+
+  .host-2 {
+    opacity: 0.85;
+  }
+
+  .art[data-live] .host-1 {
+    animation: lean-in 5s ease-in-out infinite alternate;
+  }
+
+  .art[data-live] .host-2 {
+    animation: lean-in 5s ease-in-out infinite alternate-reverse;
+  }
+
+  @keyframes lean-in {
+    from { transform: translateX(-1.5px); }
+    to { transform: translateX(1.5px); }
+  }
+
+  /* ---------- hopkins: the bell, and the thing you asked to be reminded of ---------- */
+  .note {
+    fill: currentColor;
+    font-family: var(--font-serif);
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .ring-l,
+  .ring-r {
+    opacity: 0;
+  }
+
+  .tick {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 1.6;
+    stroke-dasharray: 10;
+    stroke-dashoffset: 10;
+    transition: stroke-dashoffset 0.4s ease-out;
+  }
+
+  .reminder {
+    transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .art[data-play] .tick {
+    stroke-dashoffset: 0;
+    transition-delay: 0.45s;
+  }
+
+  .art[data-play] .reminder {
+    transform: translateY(-3px);
+  }
+
+  .art[data-live] .plunger {
+    animation: press 7s ease-out infinite;
+  }
+
+  .art[data-live] .ring-l,
+  .art[data-live] .ring-r {
+    animation: ding-every 7s ease-out infinite;
+  }
+
+  .art[data-play] .plunger {
+    animation: press-once 0.5s ease-out;
+  }
+
+  .art[data-play] .ring-l,
+  .art[data-play] .ring-r {
+    animation: ding 1.1s ease-out;
+  }
+
+  @keyframes press {
+    0% { transform: translateY(0); }
+    4% { transform: translateY(3px); }
+    10%, 100% { transform: translateY(0); }
+  }
+
+  @keyframes press-once {
+    0% { transform: translateY(0); }
+    30% { transform: translateY(3px); }
+    100% { transform: translateY(0); }
+  }
+
+  @keyframes ding {
+    0% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+
+  @keyframes ding-every {
+    0%, 3% { opacity: 0; }
+    5% { opacity: 1; }
+    20%, 100% { opacity: 0; }
+  }
+
+  /* ---------- itineris: the trip, drawn on its map ---------- */
+  .fold {
+    fill: color-mix(in oklab, var(--ink) 5%, var(--paper));
+  }
+
+  .route {
+    fill: none;
+    stroke-width: 1.6;
+    stroke-dasharray: 0.1 5;
+  }
+
+  .route-reveal {
+    fill: none;
+    stroke: #fff;
+    stroke-width: 8;
+    stroke-dasharray: 100;
+    stroke-dashoffset: 100;
+    transition: stroke-dashoffset 1s cubic-bezier(0.45, 0, 0.55, 1);
+  }
+
+  .art[data-play] .route-reveal {
+    stroke-dashoffset: 0;
+  }
+
+  .paper-dot {
+    fill: var(--paper);
+  }
+
+  .polaroid {
+    transform: scale(0) rotate(0deg);
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .art[data-play] .polaroid {
+    transform: scale(1) rotate(-5deg);
+    transition-delay: 0.85s;
+  }
+
+  .art[data-live] .pin-last {
+    animation: bob 1.8s ease-in-out infinite alternate;
+  }
+
+  @keyframes bob {
+    from { transform: translateY(0); }
+    to { transform: translateY(-3px); }
+  }
+
+  /* ---------- LeZeppLean: the words, as they're sung ---------- */
+  .lyric {
+    fill: currentColor;
+    font-family: var(--font-mono);
+    font-size: 8.5px;
+  }
+
+  .w {
+    fill: color-mix(in oklab, currentColor 45%, transparent);
+  }
+
+  .progress {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 1.6;
+    stroke-dasharray: 100;
+    stroke-dashoffset: 62;
+  }
+
+  .watch {
+    transform-box: view-box;
+    transform-origin: 160px 90px;
+    transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .art[data-play] .watch {
+    transform: rotate(-8deg);
+  }
+
+  .bar {
+    fill: var(--accent);
+    opacity: 0;
+    transform: scaleY(0.15);
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    transition: transform 0.3s;
+  }
+
+  .art[data-play] .bar {
+    opacity: 1;
+    animation: sing 0.9s ease-in-out infinite alternate;
+  }
+
+  .art[data-play] .bar-1 { animation-delay: -0.3s; }
+  .art[data-play] .bar-2 { animation-delay: -0.6s; }
+  .art[data-play] .bar-3 { animation-delay: -0.15s; }
+  .art[data-play] .bar-4 { animation-delay: -0.45s; }
+
+  @keyframes sing {
+    from { transform: scaleY(0.2); }
+    to { transform: scaleY(1); }
+  }
+
+  .art[data-live] .w1 { animation: sung 3.2s steps(1, end) infinite; }
+  .art[data-live] .w2 { animation: sung 3.2s steps(1, end) infinite 0.8s; }
+  .art[data-live] .w3 { animation: sung 3.2s steps(1, end) infinite 1.6s; }
+  .art[data-live] .w4 { animation: sung 3.2s steps(1, end) infinite 2.4s; }
+
+  @keyframes sung {
+    0% { fill: var(--accent); }
+    25%, 100% { fill: color-mix(in oklab, currentColor 45%, transparent); }
+  }
+
+  .art[data-live] .progress {
+    animation: play-through 12.8s linear infinite;
+  }
+
+  @keyframes play-through {
+    from { stroke-dashoffset: 100; }
+    to { stroke-dashoffset: 0; }
+  }
+
+  .art[data-live] .zeppelin {
+    animation: drift 9s ease-in-out infinite alternate;
+  }
+
+  @keyframes drift {
+    from { transform: translate(0, 0); }
+    to { transform: translate(18px, 3px); }
+  }
+
+  /* ---------- gsecs: the calendar of what pays when ---------- */
+  .paid {
+    fill: currentColor;
+  }
+
+  .future {
+    fill: var(--paper);
+    stroke: color-mix(in oklab, currentColor 45%, transparent);
+    stroke-width: 1.2;
+  }
+
+  .next {
+    fill: var(--paper);
+    stroke: var(--accent);
+    stroke-width: 1.6;
+    transition: fill 0.25s;
+  }
+
+  .next-ring {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 1;
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: 50% 50%;
+  }
+
+  .rupee {
+    fill: currentColor;
+    font-family: var(--font-serif);
+    font-size: 10px;
+    font-weight: 600;
+  }
+
+  .coin {
+    opacity: 0;
+  }
+
+  .amount {
+    fill: var(--accent);
+    font-family: var(--font-mono);
+    font-size: 7.5px;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .art[data-play] .coin {
+    animation: drop 0.9s cubic-bezier(0.5, 0, 0.75, 0) forwards;
+  }
+
+  .art[data-play] .next {
+    fill: var(--accent);
+    transition-delay: 0.6s;
+  }
+
+  .art[data-play] .amount {
+    opacity: 1;
+    transition-delay: 0.7s;
+  }
+
+  @keyframes drop {
+    0% { opacity: 0; transform: translateY(-8px); }
+    15% { opacity: 1; }
+    62% { opacity: 1; transform: translateY(56px); }
+    100% { opacity: 0; transform: translateY(56px); }
+  }
+
+  .art[data-live] .next-ring {
+    animation: beacon 2.2s cubic-bezier(0.2, 0.6, 0.4, 1) infinite;
+  }
+
+  /* ---------- texas-fold-em: the hand, folded into the books ---------- */
+  .suit {
+    fill: currentColor;
+    font-family: var(--font-serif);
+    font-size: 20px;
+  }
+
+  .card {
+    transform-box: view-box;
+  }
+
+  .hand .card {
+    transform-origin: 112px 146px;
+    transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s;
+  }
+
+  .c1 { transform: rotate(-16deg); }
+  .c2 { transform: rotate(0deg); }
+  .c3 { transform: rotate(16deg); }
+
+  /* Folded: the three cards close into one neat stack, tucked into the ledger. */
+  .art[data-play] .hand .card {
+    transform: translate(86px, -10px) rotate(-7deg) scale(0.7);
+  }
+
+  .art[data-play] .c2 {
+    transform: translate(87.5px, -11px) rotate(-5deg) scale(0.7);
+  }
+
+  .art[data-play] .c3 {
+    transform: translate(89px, -12px) rotate(-3deg) scale(0.7);
+  }
+
+  .row-new,
+  .ledger .tick {
+    fill: none;
+    stroke-dasharray: 10;
+    stroke-dashoffset: 10;
+    transition: stroke-dashoffset 0.4s ease-out;
+  }
+
+  .row-new {
+    stroke: currentColor;
+    stroke-width: 1.3;
+  }
+
+  .art[data-play] .row-new {
+    stroke-dashoffset: 0;
+    transition-delay: 0.55s;
+  }
+
+  .art[data-play] .ledger .tick {
+    stroke-dashoffset: 0;
+    transition-delay: 0.8s;
+  }
+
+  /* Nothing moves for someone who asked for less motion: every plate shows its story's end. */
+  @media (prefers-reduced-motion: reduce) {
+    .art *,
+    .art :global(*) {
+      animation: none !important;
+      transition: none !important;
+    }
+
+    .art[data-play] .bar-0 { transform: scaleY(0.5); }
+    .art[data-play] .bar-1 { transform: scaleY(0.9); }
+    .art[data-play] .bar-2 { transform: scaleY(0.6); }
+    .art[data-play] .bar-3 { transform: scaleY(1); }
+    .art[data-play] .bar-4 { transform: scaleY(0.4); }
+
+    .art[data-play] .c1 { transform: rotate(-16deg); }
+    .art[data-play] .c2 { transform: rotate(0deg); }
+    .art[data-play] .c3 { transform: rotate(16deg); }
+  }
+
+  .art[data-paused] * {
+    animation-play-state: paused !important;
+  }
+</style>
