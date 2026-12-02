@@ -28,8 +28,7 @@ test('every project is a plate and its caption: a drawing, a square logo, its na
     expect(c.drawn, `${c.name}'s plate is drawn`).toBeGreaterThan(5);
     expect(c.logo, c.name).toEqual([24, 24]);
     expect(c.corners, `${c.name}'s logo is square-cornered`).toBe('0px');
-    expect(c.line.length, `${c.name} has one short line`).toBeGreaterThan(0);
-    expect(c.line.length, `${c.name}'s line is one line's worth`).toBeLessThan(60);
+    expect(c.line.length, `${c.name} has its line`).toBeGreaterThan(0);
     expect(c.links, c.name).toBeGreaterThan(0);
   }
   expect(new Set(cells.map((c) => c.x)).size, 'two columns').toBe(2);

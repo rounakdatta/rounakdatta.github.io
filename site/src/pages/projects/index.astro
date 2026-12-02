@@ -266,7 +266,9 @@ const PLATES = new Set(['homelab', 'tower-of-hn', 'eie', 'hopkins', 'itineris', 
     color: var(--accent);
   }
 
+  /* A caption that wraps breaks into even lines, not a long one and a stray word (or half a hyphenated one). */
   .line {
+    text-wrap: balance;
     margin: 0 0 0.7em;
     color: var(--ink-muted);
     font-size: 0.9em;
