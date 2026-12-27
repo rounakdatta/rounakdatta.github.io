@@ -1,5 +1,5 @@
 ---
-title: "Rajasthan, India"
+title: "Rajasthan"
 order: 2
 photos:
   - src: "../../assets/images/rajasthan_2025/IMG_20251201_173831.jpg"
