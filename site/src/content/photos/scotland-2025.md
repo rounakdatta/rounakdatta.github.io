@@ -2,6 +2,8 @@
 title: "Scotland"
 order: 1
 photos:
+  - src: "../../assets/images/scotland_2025/IMG_20250606_094430.jpg"
+    alt: "A shaggy brown and white pony grazes, its long mane brushing the grass"
   - src: "../../assets/images/scotland_2025/IMG_20250606_113240.jpg"
     alt: "A weathered wooden fingerpost reading West Highland Way, against a grey, cloudy sky above green fields"
   - src: "../../assets/images/scotland_2025/IMG_20250606_134432.jpg"
@@ -26,6 +28,10 @@ photos:
     alt: "Stone steps climb a narrow Edinburgh close between tall old buildings toward wooden doors, a church spire rising in the gap above"
   - src: "../../assets/images/scotland_2025/IMG_20250610_165809.jpg"
     alt: "The Duke of Wellington's statue rears on horseback against blue sky and white cloud beside the Balmoral Hotel's clock tower in Edinburgh"
+  - src: "../../assets/images/scotland_2025/IMG_20250610_181841.jpg"
+    alt: "Neon ships, trees and a skeleton glow on a graffitied brick wall under a bridge in Edinburgh"
   - src: "../../assets/images/scotland_2025/IMG_20250611_164450.jpg"
     alt: "A woman in a denim jacket walks her small white terrier along the Leith waterfront, beside the bright red hull of a huge moored ferry"
+  - src: "../../assets/images/scotland_2025/IMG_20250611_194230.jpg"
+    alt: "Gold letters spell The Last Drop across a black pub front in Edinburgh, a lantern lit on either side"
 ---

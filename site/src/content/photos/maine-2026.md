@@ -6,6 +6,8 @@ photos:
     alt: "Boats moored on the still water of Portland's Old Port at blue hour, old wooden pilings in front and warm lights along the wharf"
   - src: "../../assets/images/maine_2026/IMG_20260801_134122.jpg"
     alt: "A big red lobster painted on the white door of a lobster shack, beside a menu of lobsters, steamers, mussels, oysters and shrimp"
+  - src: "../../assets/images/maine_2026/IMG_20260801_142821.jpg"
+    alt: "The blue-striped tail of a small plane on a sunny airfield, a little yellow plane parked beyond"
   - src: "../../assets/images/maine_2026/IMG_20260801_144039.jpg"
     alt: "Seen from the back seat of a small plane, the pilot at the controls above lakes and forested shores"
   - src: "../../assets/images/maine_2026/IMG_20260801_145028.jpg"
@@ -16,4 +18,8 @@ photos:
     alt: "From the air, a harbour packed with white moored boats beside a wooded peninsula dotted with houses"
   - src: "../../assets/images/maine_2026/IMG_20260801_150057.jpg"
     alt: "From the air, wooded islands and coves with pale rocky shores spread across the blue water of the Maine coast"
+  - src: "../../assets/images/maine_2026/IMG_20260801_151318.jpg"
+    alt: "Two people in headsets in the front seats of a small plane, the runway straight ahead"
+  - src: "../../assets/images/maine_2026/IMG_20260801_165550.jpg"
+    alt: "A deep red jellyfish washed up on a beach of grey pebbles"
 ---

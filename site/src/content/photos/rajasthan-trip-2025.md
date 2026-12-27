@@ -5,7 +5,7 @@ photos:
   - src: "../../assets/images/rajasthan_2025/IMG_20251201_173831.jpg"
     caption: "Easing into the evening"
   - src: "../../assets/images/rajasthan_2025/IMG_20251206_165707.jpg"
-    caption: "City Palace, Jaipur"
+    caption: "City Palace, Udaipur"
   - src: "../../assets/images/rajasthan_2025/IMG_20251206_175227.jpg"
     caption: "City Palace, Udaipur"
   - src: "../../assets/images/rajasthan_2025/IMG_20251207_143107.jpg"
