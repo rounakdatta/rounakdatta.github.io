@@ -1,6 +1,6 @@
 // Checks that need no browser: they read the built HTML the way a crawler or a link preview would.
 import { test, expect } from '@playwright/test';
-import { existsSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { builtPages, referencedUrls, DIST, SITE } from './site';
 
@@ -16,6 +16,10 @@ function fileFor(pathname: string): string | null {
   return candidates.find((c) => existsSync(c) && statSync(c).isFile()) ?? null;
 }
 
+/** A page along with the files it puts into itself as it is read: the drawings behind the photos. */
+const inFull = (html: string) =>
+  html + [...html.matchAll(/ data-drawings="([^"]+)"/g)].map(([, url]) => readFileSync(join(DIST, url), 'utf8')).join('');
+
 test('the site was built before testing it', () => {
   expect(pages.length, 'run `npm run build` first').toBeGreaterThan(5);
 });
@@ -23,13 +27,14 @@ test('the site was built before testing it', () => {
 for (const [path, html] of pages) {
   test(`${path}: every internal link, image and in-page anchor leads somewhere`, () => {
     const broken: string[] = [];
+    const whole = inFull(html);
     for (const raw of referencedUrls(html)) {
       if (/^(mailto:|tel:|data:|javascript:)/.test(raw)) continue;
       const url = new URL(raw, `${SITE}${path}`);
       if (url.origin !== SITE) continue;
       if (raw.startsWith('#')) {
         const id = raw.slice(1);
-        if (id && !html.includes(`id="${id}"`)) broken.push(raw);
+        if (id && !whole.includes(`id="${id}"`)) broken.push(raw);
         continue;
       }
       const file = fileFor(url.pathname);
