@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect, type Locator, type Page } from '@playwright/test';
+import { contrast } from './site';
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -265,14 +266,19 @@ for (const colorScheme of ['light', 'dark'] as const) {
   test.describe(`read in ${colorScheme} mode`, () => {
     test.use({ colorScheme });
 
-    test("both sets are in the reader's own light: choosing the prints doesn't change the page's colours", async ({ page }) => {
+    // The prints once hung in a dark room of their own, and it was a strange thing to walk into.
+    // Now a place tints the reader's paper: that must stay a tint.
+    test("both sets are in the reader's own light: the prints' paper takes on a little of their place, and the words stay as they were", async ({ page }) => {
       await page.goto('/photos/');
-      const colours = () => page.evaluate(() => [document.body, document.querySelector('.site-header a')!].map((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).color].join()));
-      const before = await colours();
+      const look = () => page.evaluate(() => ({ paper: getComputedStyle(document.documentElement).backgroundColor, ink: getComputedStyle(document.querySelector('.site-header a')!).color }));
+      const before = await look();
       await page.locator('#tab-by-me').click();
       await expect(page.locator('#panel-by-me .strip').first()).toBeVisible();
-      await page.waitForTimeout(900);
-      expect(await colours()).toEqual(before);
+      await page.waitForTimeout(300);
+      const after = await look();
+      expect(after.ink).toBe(before.ink);
+      expect(after.paper).not.toBe(before.paper);
+      expect(await contrast(page, before.paper, after.paper)).toBeLessThan(1.25);
     });
   });
 }

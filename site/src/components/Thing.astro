@@ -1,0 +1,24 @@
+---
+// One drawing of a place, by its name in the album's file of drawings. It is an empty box until the
+// page's script puts that file into the page.
+import { drawing } from '../lib/drawings';
+
+interface Props {
+  album: string;
+  pic: string;
+  h: number;
+  x?: number;
+  phone?: number;
+  flip?: true;
+  class?: string;
+  style?: string;
+}
+
+const { album, pic, h, x, phone, flip, class: kind, style } = Astro.props;
+const { id, shape } = drawing(album, pic);
+const at = x === undefined ? '' : `;--x:${x * 100}cqw` + (phone === undefined ? '' : `;--phone:${phone * 100}cqw`);
+---
+
+<div class:list={['thing', kind, { flip, 'not-on-a-phone': x !== undefined && phone === undefined }]} style={`--h:${h}px;--ar:${shape}${at}${style ? `;${style}` : ''}`}>
+  <svg><use href={`#${id}`}></use></svg><slot />
+</div>
