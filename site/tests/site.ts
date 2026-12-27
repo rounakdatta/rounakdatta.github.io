@@ -49,6 +49,22 @@ export async function readWholePage(page: Page) {
     Promise.all([...document.images].map((img) => Promise.race([img.decode().catch(() => {}), new Promise((r) => setTimeout(r, 2500))]))));
 }
 
+/** How bright a colour is, as contrast is measured. Painted in the page, so any colour the browser knows will do. */
+const luminance = (page: Page, colour: string) =>
+  page.evaluate((colour) => {
+    const paint = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+    paint.fillStyle = colour;
+    paint.fillRect(0, 0, 1, 1);
+    const [r, g, b] = [...paint.getImageData(0, 0, 1, 1).data].map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  }, colour);
+
+/** The contrast between two colours: 1 for the same one, 21 for black on white. */
+export async function contrast(page: Page, a: string, b: string) {
+  const [dark, bright] = [await luminance(page, a), await luminance(page, b)].sort((x, y) => x - y);
+  return (bright + 0.05) / (dark + 0.05);
+}
+
 /** Pull every URL a page refers to: links, sources, srcsets and the preview image. */
 export function referencedUrls(html: string): string[] {
   const urls: string[] = [];

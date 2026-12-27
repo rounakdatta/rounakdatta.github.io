@@ -1,0 +1,70 @@
+---
+// The place behind one album's prints: a few drawings in one ink, some of them going by. It lies
+// inside the gallery, behind the strip, and all of it is measured from the prints' top edge.
+import Thing from './Thing.astro';
+import { drawingsOf } from '../lib/drawings';
+import { PLACES } from '../lib/places';
+
+interface Props {
+  album: string;
+}
+
+const { album } = Astro.props;
+const { stand, pass = [], air = [], over } = PLACES[album];
+
+// Prayer flags hang from two strings, tied to the top of the stupa and going off at each side.
+const TOP: [number, number] = [0.775, 181];
+const strings = [
+  { from: [-0.02, 98], to: TOP, dip: 60 },
+  { from: TOP, to: [1.03, 104], dip: 24 },
+].map(({ from: [x0, y0], to: [x1, y1], dip }) => {
+  const low = (y0 + y1) / 2 - 2 * dip;
+  return {
+    line: `M${x0 * 1000} ${200 - y0}Q${((x0 + x1) / 2) * 1000} ${200 - low} ${x1 * 1000} ${200 - y1}`,
+    x0,
+    x1,
+    at: (x: number) => {
+      const t = (x - x0) / (x1 - x0);
+      return (1 - t) ** 2 * y0 + 2 * t * (1 - t) * low + t * t * y1;
+    },
+  };
+});
+const flags = Array.from({ length: 23 }, (_, n) => 0.012 + n * 0.0436)
+  .filter((x) => Math.abs(x - TOP[0]) > 0.028)
+  .map((x) => ({ x, y: strings.find(({ x0, x1 }) => x > x0 && x < x1)!.at(x) }));
+---
+
+<div class="scene" aria-hidden="true" data-drawings={drawingsOf(album)}>
+  {stand.map(({ far, sink = 0, soft, beam, peek, ...thing }) => (
+    <Thing
+      album={album}
+      {...thing}
+      class={[far && 'far', soft && 'soft', peek && 'peek'].filter(Boolean).join(' ')}
+      style={[`--sink:${sink * 100}%`, soft && `--from:${soft[0] * 100}%;--to:${100 - soft[1] * 100}%`, peek && `--t:${peek}s`].filter(Boolean).join(';')}
+    >
+      {beam && <i class="beam" style={`left:${beam[0] * 100}%;top:${beam[1] * 100}%`} />}
+    </Thing>
+  ))}
+
+  {over === 'flags' && (
+    <div class="flags">
+      <svg viewBox="0 0 1000 200" preserveAspectRatio="none">{strings.map(({ line }) => <path d={line} />)}</svg>
+      {/* Always in this order: sky, wind, fire, water, earth. In one ink, that is five strengths of it. */}
+      {flags.map(({ x, y }, n) => <Thing album={album} pic="flag" h={27} x={x} phone={n % 2 ? undefined : x} style={`--y:${y.toFixed(1)}px;--n:${n};opacity:${[1, 0.6, 0.9, 0.75, 0.5][n % 5]}`} />)}
+    </div>
+  )}
+
+  {over === 'fog' && <div class="fog"><i /><i /><i /><i /></div>}
+
+  {air.map(({ how, y, t, ...thing }) => <Thing album={album} {...thing} class={how} style={`--y:${y}px;--t:${t}s`} />)}
+
+  {pass.map(({ things, to, t, at, y = 0, bob, steam }) => (
+    <div class:list={['pass', `to-${to}`, { bob }]} style={`--t:${t}s;--at:${at};--y:${y}px`}>
+      {things.map(({ gap = 0, ...thing }, n) => (
+        <Thing album={album} {...thing} style={`--gap:${gap}px`}>
+          {steam && !n && <span class="steam" style={`left:${steam * 100}%`}><i /><i /><i /><i /><i /></span>}
+        </Thing>
+      ))}
+    </div>
+  ))}
+</div>

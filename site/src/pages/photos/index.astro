@@ -6,12 +6,14 @@ import PhotoLink from '../../components/PhotoLink.astro';
 import PhotoViewer from '../../components/PhotoViewer.astro';
 import Polaroids from '../../components/Polaroids.astro';
 import Icon from '../../components/Icon.astro';
+import Scene from '../../components/Scene.astro';
 import { altOf, polaroidSizes, polaroidWidths, POLAROID_QUALITY, type Photo } from '../../lib/photos';
+import { PLACES } from '../../lib/places';
+import '../../styles/places.css';
 
 const all = await getCollection('photoAlbums');
 const albums = all.filter((album) => album.data.set === 'by-me').sort((a, b) => a.data.order - b.data.order);
 const ofMe = all.filter((album) => album.data.set === 'of-me').flatMap((album) => album.data.photos);
-
 
 // Two sets of photos share the page, and the reader picks one: photos of me, as polaroids, or
 // photos by me, as prints. Of me comes first.
@@ -83,6 +85,16 @@ const first = {
   ),
   firstAlbum: albums[0]?.id,
 };
+
+// Each place's light, on the page for as long as the reader is there, and the paper and ink its
+// drawings are made of.
+const light = Object.entries(PLACES)
+  .map(([id, { day, night, ink }]) => {
+    const here = `:root[data-photos='by-me'][data-place='${id}']`;
+    const paper = `light-dark(color-mix(in oklab,${day}),color-mix(in oklab,${night}))`;
+    return `${here}{background-color:${paper}}${here} body::before{--sky:light-dark(${day[0]},${night[0]});--ground:light-dark(${day[1]},${night[1]})}[data-album='${id}']{--paper-here:${paper};--ink-here:light-dark(${ink})}`;
+  })
+  .join('');
 ---
 
 <BaseLayout title="Photos" description="Photographs of and by Rounak Datta: trips, weddings, mountains and cities.">
@@ -100,11 +112,15 @@ const first = {
     const set = named ? 'by-me' : h && kept === 'by-me' ? 'by-me' : 'of-me';
     document.documentElement.dataset.photos = set;
     const ask = (attributes) => document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', ...attributes }));
-    // The very first photo ahead of everything else.
+    // The prints open in the light of the album they open on, before any of it is on the screen.
     const album = h.startsWith('#album-') && first.albums[h.slice(7)] ? h.slice(7) : first.firstAlbum;
+    document.documentElement.dataset.place = album;
+    // The very first photo ahead of everything else.
     (set === 'of-me' ? first['of-me'] : (first.albums[album] ?? [])).forEach(({ srcset, sizes }, k) =>
       ask({ as: 'image', imageSrcset: srcset, imageSizes: sizes, ...(k ? {} : { fetchPriority: 'high' }) }));
   </script>
+
+  <style is:global is:inline set:html={light}></style>
 
   <header class="head">
     <div class="title">
@@ -131,9 +147,10 @@ const first = {
       {albums.map((album) => {
         const shape = commonShape(album.data.photos);
         return (
-        <section class="album" aria-labelledby={`album-${album.id}`}>
+        <section class="album" data-album={album.id} aria-labelledby={`album-${album.id}`}>
           <h3 id={`album-${album.id}`}>{album.data.title}</h3>
           <div class="gallery full" style={`--card-aspect: ${printFor(shape).toFixed(4)}`}>
+            {PLACES[album.id] && <Scene album={album.id} />}
             <div class="strip" tabindex="0" role="group" aria-labelledby={`album-${album.id}`}>
               <div class="track">
                 <ul data-gallery>
@@ -200,23 +217,18 @@ const first = {
       const motion = drift(strip, { speed: 20, held: () => !!document.querySelector('.pswp') });
 
       // A mouse can't easily scroll sideways, so it gets an arrow at each end, a photo at a time.
-      // Drifting, the strip comes round, so there is always somewhere to go either way.
+      // The strip comes round, so there is always somewhere to go either way.
       const step = () => {
         const frames = strip.querySelectorAll<HTMLElement>('.frame');
         return frames.length > 1 ? frames[1].offsetLeft - frames[0].offsetLeft : strip.clientWidth * 0.7;
       };
       const update = () => {
-        back.hidden = !motion.moving && strip.scrollLeft < 8;
-        on.hidden = !motion.moving && strip.scrollLeft + strip.clientWidth > strip.scrollWidth - 8;
+        back.hidden = !motion.endless && strip.scrollLeft < 8;
+        on.hidden = !motion.endless && strip.scrollLeft + strip.clientWidth > strip.scrollWidth - 8;
       };
       const go = (direction: number) => {
         motion.hold(4000);
-        const { start, length } = motion.span();
-        if (motion.moving && length) {
-          if (direction < 0 && strip.scrollLeft - step() < start) strip.scrollLeft += length;
-          // Only from where the copy shows exactly what the original does, so nothing blinks.
-          if (direction > 0 && strip.scrollLeft >= start + length) strip.scrollLeft -= length;
-        }
+        motion.room(direction * step());
         strip.scrollBy({ left: direction * step(), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
       };
       back.addEventListener('click', () => go(-1));
@@ -225,6 +237,51 @@ const first = {
       new ResizeObserver(update).observe(strip);
     }
   };
+
+  // The page takes its light from the place that holds a line two thirds of the way down the screen:
+  // at the middle, a place's drawings had long been up in the light of the one before. Never further
+  // down than the first album reaches, or a very tall screen would open in the second one's light.
+  const line = Math.min(67, Math.round(110000 / innerHeight));
+  const places = new IntersectionObserver(
+    (entries) => {
+      for (const { isIntersecting, target } of entries) if (isIntersecting) root.dataset.place = (target as HTMLElement).dataset.album;
+    },
+    { rootMargin: `-${line}% 0px -${100 - line}% 0px` },
+  );
+  for (const album of document.querySelectorAll('.album')) places.observe(album);
+
+  // A place's drawings are asked for when the reader is half a screen from it.
+  const nearby = new IntersectionObserver(
+    (entries) => {
+      for (const { isIntersecting, target } of entries) {
+        if (!isIntersecting) continue;
+        nearby.unobserve(target);
+        const scene = target as HTMLElement;
+        // Into the page itself: a <use> that points at another file asks for that file once more.
+        fetch(scene.dataset.drawings!)
+          .then((file) => (file.ok ? file.text() : Promise.reject()))
+          .then((drawings) => {
+            scene.insertAdjacentHTML('afterbegin', drawings);
+            scene.dataset.drawn = '';
+          })
+          .catch(() => {}); // Then it is the prints on plain paper, in their light.
+      }
+    },
+    { rootMargin: '50% 0px' },
+  );
+
+  // They fade in when it is first reached, and move only while someone can see them. Said on the scene
+  // itself: said on the gallery, every print in it would be styled again each time.
+  const stages = new IntersectionObserver((entries) => {
+    for (const { isIntersecting, target } of entries) {
+      target.toggleAttribute('data-live', isIntersecting);
+      if (isIntersecting) target.setAttribute('data-met', '');
+    }
+  });
+  for (const scene of document.querySelectorAll('.scene')) {
+    nearby.observe(scene);
+    stages.observe(scene);
+  }
 
   /** Put the page into one set's light, with its photos. */
   const show = (set: Set) => {
@@ -422,6 +479,11 @@ const first = {
     align-content: start;
   }
 
+  /* One pile for the whole set, so every place stands behind every print and every word. */
+  .panel {
+    isolation: isolate;
+  }
+
   .panel > .set-title,
   .panel > :global(.wall),
   .panel > .credit {
@@ -524,7 +586,8 @@ const first = {
     grid-column: full;
     display: grid;
     grid-template-columns: subgrid;
-    margin-top: 1.9em;
+    /* Room for the place to stand behind its frames. */
+    margin-top: 3.9em;
   }
 
   .album:first-of-type {
@@ -540,6 +603,9 @@ const first = {
   }
 
   .album h3 {
+    /* Always over whatever stands behind it. */
+    position: relative;
+    z-index: 1;
     margin: 0;
     font-size: 1.3em;
   }
@@ -550,7 +616,8 @@ const first = {
     --card: calc(var(--card-h) * var(--card-aspect));
     --gap: clamp(1.75rem, 3.6vw, 3.25rem);
     --fade: min(6vw, 5rem);
-    --lift: 4.5rem;
+    --lift: 6.25rem;
+    --below: 4.4rem;
     position: relative;
     container-type: inline-size;
   }
@@ -558,6 +625,7 @@ const first = {
   /* The strip fades in and out at the edges of the screen, as the maps do. */
   .strip {
     position: relative;
+    margin-bottom: calc(2.4rem - var(--below));
     overflow-x: auto;
     overflow-y: hidden;
     overscroll-behavior-x: contain;
@@ -578,12 +646,13 @@ const first = {
     outline-offset: -2px;
   }
 
-  /* It starts in line with the text; room above and below for each print's shadow. */
+  /* It starts in line with the text; room above for what goes by on the prints, and below for their
+     shadows to run out in: a strip cuts off whatever leaves it. */
   .track {
     display: flex;
     gap: var(--gap);
     width: max-content;
-    padding: var(--lift) max(var(--gutter), (100cqw - var(--measure)) / 2) 2.4rem;
+    padding: var(--lift) max(var(--gutter), (100cqw - var(--measure)) / 2) var(--below);
   }
 
   .track ul {
@@ -594,10 +663,12 @@ const first = {
     list-style: none;
   }
 
+  /* No margin of a list's own: their top edges are one line, and things stand on it. */
   .frame {
     position: relative;
     flex: none;
     width: var(--card);
+    margin: 0;
   }
 
   /* The print: one rectangle for every photo, black, with an even border, and square corners as
@@ -616,7 +687,7 @@ const first = {
 
   /* Whole and as large as the print allows: the full height for a portrait, the full width for a
      landscape, black above and below it. */
-  .frame :global(img) {
+  .frame :global(.photo-link img) {
     display: block;
     width: min(100cqw, 100cqh * var(--a));
     height: auto;
@@ -688,7 +759,11 @@ const first = {
       --card-h: calc(var(--card) / var(--card-aspect));
       --gap: 1.1rem;
       --fade: 10px;
-      --lift: 3rem;
+      --lift: 4.25rem;
+    }
+
+    .album {
+      margin-top: 3em;
     }
   }
 </style>

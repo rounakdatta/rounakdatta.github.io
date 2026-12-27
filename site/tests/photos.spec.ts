@@ -3,7 +3,7 @@ import { test, expect, type Page } from '@playwright/test';
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
-/** The photos Rounak took hang as prints in the darkroom, the second of the page's two sets. */
+/** The photos Rounak took hang as prints, the second of the page's two sets. */
 const PRINTS = '/photos/#by-me';
 
 /** Where the strip really is: its scroll, and the sub-pixel glide on top. */
@@ -64,15 +64,17 @@ test.describe('held still to be looked at', () => {
     for (const strip of await page.locator('.strip').all()) {
       const frames = strip.locator('.photo-link');
       // The album's usual photo fills its print up to the border; a photo of another shape sits on black.
-      const shapes = await frames.evaluateAll((links) => links.map((a) => Number(getComputedStyle(a.closest('.frame')!).getPropertyValue('--a'))));
+      const shapes = await strip.locator('ul[data-gallery]').first().locator('.photo-link').evaluateAll((links) => links.map((a) => Number(getComputedStyle(a.closest('.frame')!).getPropertyValue('--a'))));
       const shape = usualShape(shapes);
       const usual = shapes.findIndex((a) => Math.abs(a - shape) < 0.01);
       const other = shapes.findIndex((a) => Math.abs(a - shape) > 0.2);
       if (other >= 0) others++;
       for (const k of [usual, other].filter((k) => k >= 0)) {
-        const frame = frames.nth(k);
-        // In the middle of the screen, clear of the fade at the strip's edges.
-        await frame.evaluate((a) => a.scrollIntoView({ block: 'center', inline: 'center' }));
+        // In the middle of the screen, clear of the fade at the strip's edges. Near the end of an album
+        // the strip comes round, and the print in the middle is then its copy.
+        await frames.nth(k).evaluate((a) => a.scrollIntoView({ block: 'center', inline: 'center' }));
+        await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+        const frame = frames.nth(await frames.evaluateAll((all) => all.map((a) => a.getBoundingClientRect()).findIndex(({ left, right }) => left < innerWidth / 2 && right > innerWidth / 2)));
         await expect.poll(() => frame.locator('img').evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
         // Loaded is not yet painted: decode it, and let a frame go by.
         await frame.locator('img').evaluate((i: HTMLImageElement) => i.decode());
@@ -133,10 +135,43 @@ test('the strip drifts slowly by itself, holds still while it is looked at, and 
   await page.mouse.move(box.x + box.width / 2, box.y - 150);
   start = await at();
   await expect.poll(at, { timeout: 8000 }).toBeGreaterThan(start + 10);
-  // The photos come round again: a copy follows, hidden from screen readers and from the keyboard.
+  // The photos come round again: there is a copy, hidden from screen readers and from the keyboard.
   const copy = strip.locator('ul[data-gallery]').nth(1);
   await expect(copy).toHaveAttribute('aria-hidden', 'true');
   expect(await copy.locator('a').evaluateAll((links) => links.every((a) => a.getAttribute('tabindex') === '-1'))).toBe(true);
+});
+
+// It used to open on bare paper with the album beginning in the middle of the screen, and only later
+// run from edge to edge.
+test('every strip is already flowing as the page opens: the end of the album trails off to the left of its first photo', async ({ page }) => {
+  await page.goto(PRINTS);
+  const joins = await page.locator('.strip').evaluateAll((strips) =>
+    strips.map((s) => {
+      const [album, copy] = [...s.querySelectorAll('ul[data-gallery]')].map((list) => [...list.children].map((li) => li.getBoundingClientRect()));
+      return { first: album[0].left, before: copy.at(-1)!.right, gap: album[1].left - album[0].right, level: album[0].top - copy.at(-1)!.top };
+    }),
+  );
+  expect(joins.length).toBeGreaterThan(5);
+  for (const { first, before, gap, level } of joins) {
+    // One photo of the end, a plain gap away and hung level with the first, well inside the screen.
+    expect(Math.abs(first - before - gap)).toBeLessThan(1);
+    expect(Math.abs(level)).toBeLessThan(0.5);
+    expect(before).toBeGreaterThan(200);
+  }
+});
+
+test('a photo reached by keyboard is in sight, whichever it is, though the strip comes round', async ({ page }) => {
+  await page.goto(PRINTS);
+  const album = page.locator('.strip').first().locator('ul[data-gallery]').first().locator('a');
+  // From the last photo but one, as a keyboard gets there, on to the last: the end is where it comes round.
+  await album.nth(-2).focus();
+  await page.keyboard.press('Tab');
+  await expect(album.last()).toBeFocused();
+  await page.waitForTimeout(400);
+  // Its middle, at least: a browser lets the edge of what it goes to hang over the side.
+  const { left, width } = await album.last().evaluate((a) => a.getBoundingClientRect());
+  expect(left + width / 2).toBeGreaterThan(0);
+  expect(left + width / 2).toBeLessThan(1440);
 });
 
 test('a photo open full-screen holds the strip still behind it, and the strip carries on once it is put away', async ({ page }) => {
@@ -178,11 +213,14 @@ test('a mouse gets arrows that move exactly a photo at a time, either way, even 
   await expect(gallery.locator('.nudge.on')).toBeVisible();
   const geometry = () =>
     strip.evaluate((s) => {
-      const [a, b] = s.querySelectorAll<HTMLElement>('ul[data-gallery]');
-      const frames = s.querySelectorAll<HTMLElement>('.frame');
-      return { length: b.getBoundingClientRect().left - a.getBoundingClientRect().left, step: frames[1].offsetLeft - frames[0].offsetLeft, start: parseFloat(getComputedStyle(s.firstElementChild!).paddingLeft) };
+      const [album, copy] = s.querySelectorAll<HTMLElement>('ul[data-gallery]');
+      const frames = album.querySelectorAll<HTMLElement>('.frame');
+      const start = parseFloat(getComputedStyle(s.firstElementChild!).paddingLeft);
+      const length = album.getBoundingClientRect().left - copy.getBoundingClientRect().left;
+      // The two places it can't go past without coming round: where the copy begins, and where the album ends.
+      return { length, step: frames[1].offsetLeft - frames[0].offsetLeft, start, end: start + 2 * length - s.clientWidth };
     });
-  const { length, step, start } = await geometry();
+  const { length, step, start, end } = await geometry();
   const at = position(page);
   // Where the strip is, as the album sees it: the same picture one album-length on is the same place.
   const along = async () => (((await at()) - start) % length + length) % length;
@@ -192,25 +230,41 @@ test('a mouse gets arrows that move exactly a photo at a time, either way, even 
     await page.waitForTimeout(900);
     return ((await along()) - before + length * 1.5) % length - length / 2;
   };
-  // Back from the very start, round to the end of the album.
-  expect(Math.abs((await moved(() => gallery.locator('.nudge.back').click())) + step)).toBeLessThan(6);
-  // On from just after the last photo reaches the left edge, across the point where the album comes round.
-  await strip.evaluate((s, x) => (s.scrollLeft = x), start + length - step + 10);
-  await page.waitForTimeout(100);
-  expect(Math.abs((await moved(() => gallery.locator('.nudge.on').click())) - step)).toBeLessThan(6);
+  const back = () => gallery.locator('.nudge.back').click();
+  const on = () => gallery.locator('.nudge.on').click();
+  const put = async (x: number) => {
+    await strip.evaluate((s, to) => (s.scrollLeft = to), x);
+    await page.waitForTimeout(100);
+  };
+  // Back from the very start, to the photo that ends the album.
+  expect(Math.abs((await moved(back)) + step)).toBeLessThan(6);
+  // Across each of the two points where it has to come round.
+  await put(start + step / 2);
+  expect(Math.abs((await moved(back)) + step)).toBeLessThan(6);
+  await put(end - step / 2);
+  expect(Math.abs((await moved(on)) - step)).toBeLessThan(6);
 });
 
-test('the copy that brings the album round costs nothing until it is near', async ({ page }) => {
+test('the copy that keeps the strip flowing costs only what shows of it, and is ready before it comes round', async ({ page }) => {
   await page.goto(PRINTS);
-  const copy = page.locator('.strip').first().locator('ul[data-gallery]').nth(1);
-  // No addresses yet: nothing is fetched for photos far off past the end.
-  expect(await copy.locator('img').evaluateAll((imgs) => imgs.filter((img) => img.getAttribute('src') || img.getAttribute('srcset')).length)).toBe(0);
-  // Brought near, they get them, and fill from what the originals already loaded.
-  await page.locator('.strip').first().evaluate((s) => {
-    const [, b] = s.querySelectorAll<HTMLElement>('ul[data-gallery]');
-    s.scrollLeft = b.offsetLeft - s.clientWidth;
-  });
-  await expect.poll(() => copy.locator('img').first().getAttribute('src')).toBeTruthy();
+  const strip = page.locator('.strip').first();
+  const copy = strip.locator('ul[data-gallery]').nth(1);
+  const items = () =>
+    copy.locator('li').evaluateAll((all) => all.map((li) => ({ shows: li.getBoundingClientRect().right > 12, asked: !!li.querySelector('img')!.getAttribute('src') })));
+  const opened = await items();
+  expect(opened.filter(({ asked }) => asked).length).toBeGreaterThan(0);
+  for (const { shows, asked } of opened) expect(asked).toBe(shows);
+  // Nearly at the end of the album, the screenful it will come round to has loaded, out of sight.
+  await strip.evaluate((s) => (s.scrollLeft = s.scrollWidth - 2.2 * s.clientWidth));
+  await expect
+    .poll(() =>
+      copy.locator('li').evaluateAll((all) => {
+        const end = all.at(-1)!.getBoundingClientRect().right;
+        const last = all.filter((li) => li.getBoundingClientRect().right > end - innerWidth);
+        return last.length > 1 && last.every((li) => li.getBoundingClientRect().right < 0 && li.querySelector('img')!.complete && li.querySelector('img')!.naturalWidth > 0);
+      }),
+    )
+    .toBe(true);
 });
 
 test("the albums are all on this one page, and an album's old address leads to it there", async ({ page }) => {
@@ -222,14 +276,16 @@ test("the albums are all on this one page, and an album's old address leads to i
 test.describe('for someone who asked for less motion', () => {
   test.use({ reducedMotion: 'reduce' });
 
-  test('the strip stays where it is, and has no copy', async ({ page }) => {
+  test('the strip runs from edge to edge all the same, and stays where it is', async ({ page }) => {
     await page.goto(PRINTS);
     await page.locator('.strip').first().scrollIntoViewIfNeeded();
     await page.mouse.move(2, 2);
     const before = await page.locator('.strip').first().evaluate((s) => s.scrollLeft);
     await page.waitForTimeout(1500);
     expect(await page.locator('.strip').first().evaluate((s) => s.scrollLeft)).toBe(before);
-    await expect(page.locator('.strip').first().locator('ul[data-gallery]')).toHaveCount(1);
+    const [opens, ends] = await page.locator('.strip').first().locator('ul[data-gallery]').evaluateAll(([album, copy]) => [album.firstElementChild!.getBoundingClientRect().left, copy.lastElementChild!.getBoundingClientRect().right]);
+    expect(ends).toBeGreaterThan(200);
+    expect(ends).toBeLessThan(opens);
   });
 });
 

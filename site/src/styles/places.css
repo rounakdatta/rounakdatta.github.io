@@ -1,0 +1,348 @@
+/* The place behind each row of prints: its light on the paper, and a few plain drawings in one ink,
+   a shade off it. All of it stands behind the prints and on one line, their top edge, so nothing
+   here can cover a photo or a word, or take a click. */
+
+/* ---------- The light ---------- */
+
+/* Registered, so the colours themselves fade from one place to the next. Not inherited: only the
+   sheet they are painted on needs to know, and not every photo on the page, sixty times a second. */
+@property --sky {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: transparent;
+}
+
+@property --ground {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: transparent;
+}
+
+/* Seen only where the page is pulled past its end, so it has no fade of its own: that painted the
+   whole page again, sixty times a second, for nobody. */
+:root[data-photos] {
+  background-color: var(--paper);
+}
+
+/* A sheet of its own behind the page, the height of the screen, so the light stays with the reader. */
+:root[data-photos] body {
+  background: none;
+
+  &::before {
+    --sky: var(--paper);
+    --ground: var(--paper);
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+    background: linear-gradient(var(--sky), var(--ground));
+    pointer-events: none;
+    transition:
+      --sky 1.4s ease-in-out,
+      --ground 1.4s ease-in-out;
+  }
+}
+
+/* ---------- The drawings ---------- */
+
+.scene {
+  --k: 1;
+  position: absolute;
+  inset: calc(var(--lift) - 22rem) 0 auto;
+  z-index: -1;
+  height: 22rem;
+  /* Things come and go at the sides of the screen, and at the line: between two prints there would
+     be a foot of whatever stands there, hanging in the air. */
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+
+.scene[data-met][data-drawn] {
+  opacity: 1;
+}
+
+/* The place's file of drawings, which its things are drawn from. */
+.scene > svg {
+  display: none;
+}
+
+/* Two tones: the whole of a drawing, and what is dark in it. Opaque, so that what is nearer hides
+   what is behind it, as cut paper would; and the further off, the closer to the paper. */
+.thing {
+  --a: color-mix(in oklab, var(--ink-here) 16%, var(--paper-here));
+  --b: color-mix(in oklab, var(--ink-here) 34%, var(--paper-here));
+  position: absolute;
+  left: var(--x);
+  bottom: calc(var(--y, 0px) * var(--k));
+  height: calc(var(--h) * var(--k));
+  aspect-ratio: var(--ar);
+  translate: -50% var(--sink, 0);
+
+  & > svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  &.flip > svg {
+    scale: -1 1;
+  }
+
+  &.far {
+    --a: color-mix(in oklab, var(--ink-here) 10%, var(--paper-here));
+    --b: color-mix(in oklab, var(--ink-here) 19%, var(--paper-here));
+  }
+
+  &.soft > svg {
+    mask-image: linear-gradient(90deg, transparent, #000 var(--from), #000 var(--to), transparent);
+  }
+}
+
+/* What goes by, one behind the other, the first of them in front. */
+.pass {
+  position: absolute;
+  left: 0;
+  bottom: calc(var(--y) * var(--k));
+  display: flex;
+  align-items: flex-end;
+  width: max-content;
+  /* Where it is for anyone who asked for less motion. */
+  transform: translateX(calc((1 - var(--at)) * 100cqw - var(--at) * 100%));
+
+  &.to-right {
+    flex-direction: row-reverse;
+    transform: translateX(calc(var(--at) * 100cqw - (1 - var(--at)) * 100%));
+  }
+
+  & > .thing {
+    position: relative;
+    left: auto;
+    bottom: auto;
+    flex: none;
+    margin-inline-start: calc(var(--gap) * var(--k));
+    translate: none;
+  }
+
+  &.to-right > .thing {
+    margin-inline: 0 calc(var(--gap) * var(--k));
+  }
+}
+
+.steam {
+  position: absolute;
+  bottom: 100%;
+
+  & > i {
+    position: absolute;
+    left: -6px;
+    bottom: 0;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--a);
+    opacity: 0;
+  }
+}
+
+/* A kite's line goes down behind the prints, to whoever is holding it. */
+.kite::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  width: 1px;
+  height: calc((var(--y) + var(--h)) * var(--k));
+  background: linear-gradient(transparent, var(--b) 30%);
+  transform-origin: 50% 0;
+  rotate: 9deg;
+}
+
+.flags > svg {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: calc(200px * var(--k));
+  overflow: visible;
+  fill: none;
+  stroke: color-mix(in oklab, var(--ink-here) 34%, var(--paper-here));
+}
+
+.flags path {
+  vector-effect: non-scaling-stroke;
+}
+
+.flags > .thing {
+  translate: -50% 100%;
+  transform-origin: 50% 0;
+}
+
+.fog > i {
+  position: absolute;
+  left: var(--x);
+  bottom: calc(var(--y) * var(--k));
+  width: calc(var(--w) * var(--k));
+  height: calc(var(--h) * var(--k));
+  background: radial-gradient(closest-side, var(--paper-here) 25%, transparent);
+  opacity: 0.92;
+
+  &:nth-child(1) { --x: 38cqw; --y: 104px; --w: 520px; --h: 46px; --t: 31s; }
+  &:nth-child(2) { --x: 52cqw; --y: 62px; --w: 640px; --h: 60px; --t: 38s; }
+  &:nth-child(3) { --x: 60cqw; --y: 142px; --w: 460px; --h: 40px; --t: 27s; }
+  &:nth-child(4) { --x: 46cqw; --y: 20px; --w: 700px; --h: 50px; --t: 42s; }
+}
+
+.beam {
+  position: absolute;
+  width: 520px;
+  height: 46px;
+  translate: 0 -50%;
+  background: linear-gradient(90deg, oklch(0.9 0.1 88 / 0.55), transparent);
+  clip-path: polygon(0 46%, 100% 0, 100% 100%, 0 54%);
+  transform-origin: 0 50%;
+}
+
+@media (max-width: 40rem) {
+  .scene {
+    --k: 0.7;
+  }
+
+  .scene > .thing,
+  .flags > .thing {
+    left: var(--phone);
+  }
+
+  .not-on-a-phone {
+    display: none;
+  }
+}
+
+@media (max-width: 23rem) {
+  .scene {
+    --k: 0.58;
+  }
+}
+
+/* ---------- What moves ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .pass {
+    animation: leftwards var(--t) linear calc(var(--t) * var(--at) * -1) infinite;
+
+    &.to-right {
+      animation-name: rightwards;
+    }
+
+    &.bob > .thing {
+      animation: bob 6s ease-in-out infinite alternate;
+    }
+  }
+
+  .fall {
+    animation: fall var(--t) linear calc(var(--t) * -0.35) infinite;
+  }
+
+  .sway {
+    animation: sway var(--t) ease-in-out infinite alternate;
+  }
+
+  .kite {
+    transform-origin: 50% 100%;
+    animation: tug var(--t) ease-in-out calc(var(--t) * -0.4) infinite alternate;
+  }
+
+  .peek {
+    animation: peek var(--t) ease-in-out calc(var(--t) * -0.55) infinite;
+  }
+
+  .flags > .thing {
+    animation: flutter 2.6s ease-in-out calc(var(--n) * -0.21s) infinite alternate;
+  }
+
+  .fog > i {
+    animation: drift var(--t) ease-in-out calc(var(--t) * -0.4) infinite alternate;
+  }
+
+  .beam {
+    animation: sweep 9s ease-in-out infinite alternate;
+  }
+
+  .steam > i {
+    animation: puff 2.6s ease-out infinite;
+
+    &:nth-child(2) { animation-delay: -0.52s; }
+    &:nth-child(3) { animation-delay: -1.04s; }
+    &:nth-child(4) { animation-delay: -1.56s; }
+    &:nth-child(5) { animation-delay: -2.08s; }
+  }
+
+  /* Only while someone can see it, whatever its own rule says. It holds its place rather than
+     starting over. */
+  .scene:not([data-live]) * {
+    animation-play-state: paused !important;
+  }
+}
+
+@keyframes leftwards {
+  from { transform: translateX(100cqw); }
+  to { transform: translateX(-100%); }
+}
+
+@keyframes rightwards {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100cqw); }
+}
+
+@keyframes bob {
+  from { transform: translateY(3px) rotate(-1.4deg); }
+  to { transform: translateY(-3px) rotate(1.4deg); }
+}
+
+@keyframes fall {
+  from { transform: translate(14px, 0) rotate(-8deg); opacity: 0; }
+  10% { opacity: 1; }
+  35% { transform: translate(-10px, calc((var(--y) + var(--h)) * var(--k) * 0.35)) rotate(8deg); }
+  68% { transform: translate(12px, calc((var(--y) + var(--h)) * var(--k) * 0.68)) rotate(-7deg); }
+  to { transform: translate(-6px, calc((var(--y) + var(--h)) * var(--k) + 4px)) rotate(6deg); opacity: 1; }
+}
+
+@keyframes sway {
+  from { transform: translate(-4px, 4px) rotate(-7deg); }
+  to { transform: translate(4px, -4px) rotate(7deg); }
+}
+
+@keyframes tug {
+  from { transform: translate(-5px, 4px) rotate(-9deg); }
+  40% { transform: translate(3px, -3px) rotate(5deg); }
+  to { transform: translate(7px, 3px) rotate(10deg); }
+}
+
+@keyframes peek {
+  0%, 64% { transform: translateY(101%); }
+  72%, 92% { transform: none; }
+  to { transform: translateY(101%); }
+}
+
+@keyframes flutter {
+  from { transform: rotate(-3deg) skewX(-5deg); }
+  to { transform: rotate(3deg) skewX(6deg) scaleY(0.95); }
+}
+
+@keyframes drift {
+  from { transform: translateX(-46px); }
+  to { transform: translateX(46px); }
+}
+
+@keyframes sweep {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(-1); }
+}
+
+@keyframes puff {
+  from { transform: translateY(4px) scale(0.4); opacity: 0; }
+  12% { opacity: 1; }
+  to { transform: translate(-92px, -26px) scale(2.6); opacity: 0; }
+}

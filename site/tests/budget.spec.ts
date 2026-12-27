@@ -1,5 +1,5 @@
-// Page weight, measured the way a phone pays for it. The preview server does not gzip, so text
-// weighs more here than it will on Pages: these limits are stricter than they look.
+// Page weight, measured the way a phone pays for it. The preview server gzips text as Pages does, so
+// what is counted here is what is sent.
 import { test, expect, devices } from '@playwright/test';
 import { builtPages, readWholePage } from './site';
 
@@ -20,6 +20,7 @@ const BUDGETS: [RegExp, { firstView: number; whole: number }][] = [
   // Opened on the prints instead, Chrome's lazy reach takes in the first four albums' opening two
   // prints each (an album is about 590px tall on a phone): 1,075 KB with the fonts once the trips
   // of 2025-26 hung in visiting order (Nov 2026). Most prints are ~100 KB on a phone, a busy one 265 KB.
+  // The places behind them come to 63 KB for the first three, and 1,127 KB in all (Dec 2026).
   [/^\/photos\/#by-me$/, { firstView: 1200 * KB, whole: 3 * MB }],
   // A note may open with a photo across the column: one AVIF of 150–170 KB, plus the fonts.
   [/^\/notes\/.+/, { firstView: 400 * KB, whole: 3 * MB }],
