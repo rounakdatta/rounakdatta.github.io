@@ -17,6 +17,18 @@ test("every link in the home page's writing and its footer opens in a new tab, a
   }
 });
 
+test("the footer's words and its links sit on one line", async ({ page }) => {
+  await page.goto('/');
+  // The space between a list's items in the writing pushed the links 6px below the words beside them.
+  const feet = await page.locator('footer p, footer a').evaluateAll((all) => all.map((el) => {
+    const words = document.createRange();
+    words.selectNodeContents(el.lastChild!);
+    return words.getBoundingClientRect().bottom;
+  }));
+  expect(feet.length).toBeGreaterThan(2);
+  expect(Math.max(...feet) - Math.min(...feet)).toBeLessThan(1);
+});
+
 test('the site’s own navigation stays in the same tab', async ({ page }) => {
   await page.goto('/');
   for (const link of await page.locator('header a, .skip-link').all()) expect(await link.getAttribute('target')).toBeNull();
