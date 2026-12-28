@@ -274,6 +274,7 @@ time {
 .site-footer {
   display: flex;
   flex-wrap: wrap;
+  align-items: baseline;
   justify-content: space-between;
   gap: 0.5em 1.5em;
   margin-top: clamp(3rem, 8vw, 5rem);
