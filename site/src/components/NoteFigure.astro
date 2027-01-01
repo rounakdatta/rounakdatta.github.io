@@ -1,0 +1,37 @@
+---
+import type { Photo } from '../lib/photos';
+import PhotoLink from './PhotoLink.astro';
+import PhotoViewer from './PhotoViewer.astro';
+
+interface Props extends Photo {
+  /** The width in the original essay. Leave it off to fill the column. */
+  width?: number;
+}
+
+const { width = 728, ...photo } = Astro.props;
+const widths = [...new Set([400, width, width * 2].map((w) => Math.min(w, photo.src.width)))];
+---
+
+<figure>
+  <div style={{ maxWidth: `${width}px` }}>
+    <PhotoLink photo={photo} widths={widths} sizes={`min(${width}px, 100vw - 2.2rem)`} />
+  </div>
+  {photo.caption && <figcaption>{photo.caption}</figcaption>}
+</figure>
+<PhotoViewer />
+
+<style>
+  div {
+    margin-inline: auto;
+  }
+
+  div :global(.photo-link) {
+    display: block;
+    cursor: zoom-in;
+  }
+
+  figcaption {
+    font-size: 0.875rem;
+    line-height: 1.45;
+  }
+</style>

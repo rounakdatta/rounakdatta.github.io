@@ -1,0 +1,142 @@
+---
+title: "Party in the USA"
+description: "Because we’ve never seen this kind of dance before"
+date: 2027-01-01
+substack: https://asdfing.substack.com/p/party-in-the-usa
+---
+
+import Figure from "../../components/NoteFigure.astro";
+import Subscribe from "../../components/AsdfingSubscribe.astro";
+import cover from "../../assets/images/party_in_the_usa/party.jpeg";
+import flight from "../../assets/images/party_in_the_usa/in-flight.jpeg";
+import yamo from "../../assets/images/party_in_the_usa/yamo.jpeg";
+import wordCloud from "../../assets/images/party_in_the_usa/word-cloud.png";
+import kantha from "../../assets/images/party_in_the_usa/kantha.png";
+
+I was at the Chicago airport with sleepy yet starry eyes. The previous night had been all about improv, a Japanese dinner and bar-hopping with some new friends. And work was waiting for me first thing in the morning.
+
+You’ve obviously gotta be starry-eyed if you’re headed to San Francisco, the land of tech-pilled hippies, for the first time.
+
+<Subscribe />
+
+My remote working style really needed a fix. I was on a six-week backpacking trip through the States, and even though my work allowed me to be async, I had to do justice to both work and travel. The two had to intertwine nicely.
+
+As luck would have it, 2026 happened to be the year AI got really good at listening to you, understanding you and actually getting things done for you.
+
+> All the world’s a stage,<br />And all the men and women merely prompters.
+
+I figured there were four low-hanging fruits here.
+
+1. I could tell an AI agent what to research, give it the beginnings of an idea and review what it came up with at a fairly high level.
+
+2. The agent would get to work on my prompt.
+
+3. While the agent was busy, there’d be long stretches when it didn’t need me.
+
+4. I could be in a state of flow with my hobbies (say, travelling), with pit stops in between.
+
+Turns out you can make quite a salad with these four fruits. Those pit stops were just long enough to review the work and give the agent its next prompt. Being able to multiplex work and travel with these little spurts of attention was incredibly liberating.
+
+Before I needed my laptop to be on all the time. Or rather, I needed my laptop’s heart and soul to be on all the time.
+
+I’ve long been a fan of homelabbing, i.e. hosting a small farm of custom-built software on a mix of my own hardware and cloud VMs. I’ve written before about [how Nix allows me to write my computer’s software in a declarative way](https://rounak.taptappers.club/notes/alexander-nixinton/).
+
+So shipping the computer to the cloud was… trivial. And out of this hunger, [agentfest](https://github.com/rounakdatta/agentfest) was born.
+
+<Figure
+  src={cover}
+  width={520}
+  alt="Party in the USA — United States of Agents. The Statue of Liberty holds a laptop, surrounded by AI mascots and fireworks."
+/>
+
+I’d discovered an amazing harness called [Codeman](https://github.com/Ark0N/Codeman) that lets you run programs like Claude Code on a remote computer and access them from anywhere (including your phone) via a browser.
+
+Back at the airport in Chicago, I was furiously staring at my laptop as Claude inched closer and closer to getting Codeman set up. The dream was to give the remote Claude some real work before take-off and see it all done by the time I landed.
+
+My flight was delayed due to bad weather. Even with the extra time, I was racing to get this thing into a barely working state before I went offline.
+
+Little did I know that Starlink Wi-Fi was waiting for me on the flight.
+
+<Figure
+  src={flight}
+  width={420}
+  alt="My laptop open to a terminal on the plane, with a view down the aisle."
+/>
+
+That was the start of a magical era for me. I could be running, walking and cycling around San Francisco and work would keep happening. Auromagically. The app would notify me whenever Claude needed something from me, and the loop went on.
+
+Work could happen day and night. Work could happen even when my phone and laptop were offline. Work could happen through theatres, dates and dinners.
+
+<Figure
+  src={yamo}
+  width={420}
+  alt="Checking in on Claude from my phone at the counter of Yamo, a Burmese restaurant in San Francisco."
+  caption="You must not miss Yamo on your next trip to San Francisco"
+/>
+
+The frontier models have come a long way. When I first set this up in August, I still had to handhold the model to get certain things done safely and accurately.
+
+A few weeks later, I replaced Codeman with an even more capable harness called [Paseo](https://paseo.sh/). This is a storytelling post, so I’ll skip most of the technical details.
+
+Over time, the benefits of the setup started compounding. The agents could remember things, including my quirks, by writing them down in tiny MEMORY.md files (their yellow sticky notes). And obviously, over the months, the models foundationally got better.
+
+As we added skills (how-tos), memories and all my tooling to that remote computer, it started feeling like I had a Jarvis of my own. We were getting real work done beyond programming.
+
+Today, the agent can drive a browser, sift through complex data and develop an unbelievable understanding of your patterns.
+
+Of course, the rest of the world was also starting to look in the same direction with the debut of brilliant services like [Instinct](https://instinct.com/) and [Faff](https://usefaff.com/). The biggest differentiator for me was that I didn’t have to give these third parties my (very) personal data.
+
+All hail Anthropic, though. I still have to trust them with it.
+
+I hate being associated with labels like “tech bro”, but I finally felt the kind of unlock the term *e/acc* had promised years ago. With life getting busy, I’d lost the habit of building things just for the fun of it, and this setup has brought *a long-lost joy back to the programmer in me*.
+
+There’s an Obsidian note of mine called *Hobby Projects I really really wanna finish*. For the longest time, it was exactly that. A list of things I really really wanted to finish.
+
+Nearly half of it now says DONE. We’re working (agents partying) on the rest.
+
+<Figure
+  src={wordCloud}
+  width={420}
+  alt="The Claude Code mascot made up of words like “shenaniganing”, “lollygagging”, “moonwalking” and “noodling”."
+  caption="What Claude Code says it’s up to. A fair bit of lollygagging, apparently."
+/>
+
+Let me tell you about some of the work I’ve had help with. Some of it wild, some of it weird, some of it worth real money.
+
+- While trekking in the Himalayas with patchy network, I got the agents to turn every episode of my favourite podcast, [Everything is Everything](https://www.youtube.com/@amitvarma), into a newspaper. All from my phone. People loved [EIE Archives](https://eie.taptappers.club/).
+
+- We landed in a bit of a soup on a trip to Sri Lanka when our friend’s bag (passport and all) got stolen. We were sitting in a café in Galle. The mobile internet was really poor and the site to apply for an [Emergency Certificate](https://www.hcicolombo.gov.in/page/passport-and-consular-services/) was barely loading. I shared my friend’s details via Paseo and the agent filled out and submitted the form on the remote machine.
+
+- I travelled a LOT this year, but organising my Google Photos albums was something I’d been putting off for too long. Asked Paseo to “open Photos on the browser, pick the best ones from my camera, as well as others which were sent over to me, and organize them nicely into albums”.
+
+- Overanalyzed my sleep and heart rate data and found some interesting patterns around why I struggle to wake up on time. I could also reason with data how good shoes, mileage and clean eating correlated with my running performance and health in general.
+
+- Took almost a decade’s worth of listening data from Spotify and YouTube (~95K plays) and tried to understand why I’ve struggled to discover new music. Good numerical insights on music taste.
+
+- Agents worked day and night to build [Tower of HN](https://towerofhn.taptappers.club/) from scratch. You can walk up to a table and listen to a Hacker News comment thread play out as a conversation. While people praised the originality of the idea, billions of tokens went into the engineering of it. All the text-to-speech processing runs on my home machines, and in a load test the tower handled hundreds of listeners at once. For a hobby project, that feels superhuman. Heck, it finished #4 on Product Hunt on launch day!
+
+- Just like many other people, I sent my agents on a treasure hunt through my inbox. They helped me dispute an excess credit card charge, get compensation for a delayed flight and get a refund for an accidental app store purchase. All by going back and forth over email for me.
+
+- I’m more excited about AI’s emerging capabilities in video editing than in video generation. I gave the agent a few examples and got it to put together [a video of my 2024 Strava title puns](https://x.com/rounakdatta12/status/2136378930877882448). I think it’s genuinely very creative.
+
+- And then there were the taxes. Calculation, payment and filing. Probably the biggest unlock of the lot. Some good Samaritan wrote an [ITR filing skill](https://github.com/shivprime94/file-itr/tree/main/skills/itr-india) for India. I never thought my agent could handle the *entire* thing. Sitting in a café in Abu Dhabi, I was in awe as it crunched through my payslips and tax statements, fixed every annoying number that didn’t add up and got my income tax return filed. I didn’t stop there. When it came to filing the TDS returns for my rent payment, the agent even built me a modern API around one of those ancient Java-powered desktop applications on which our country runs (iykyk). I’m excited to share more on this soon!
+
+And to think all I wanted initially in Chicago was to get some work done between take-off and landing. In tech circles, people talk about this concept of recursive self-improvement (RSI). I think I’ve been able to achieve a little bit of that with my personal setup. The agents help build the very system they run on, making it better day by day.
+
+Mind it, a lot of what I’m talking about is already possible with managed tools like Instinct, Faff, Claude Duet, Grok Bot and whatnot. The bit you need to invest time in is making it *truly* personal and *exactly* suited to your working style. Privacy is a luxury, and it’s completely understandable why people would prioritise convenience and productivity over privacy.
+
+My style of working (aka agents partying) has completely changed over the months. If you stitch all the days together, the party looks a bit like a *kantha*, one of those quilts we make out of old saris back home in Bengal.
+
+<Figure
+  src={kantha}
+  alt="A kantha of daily activity from August to December. Grey stitches cluster around my sleeping hours. The orange stretches of agent activity get longer and darker towards the bottom."
+  caption="One row a day, August to December. Grey when I’m asleep, orange when the agents are at work. The darker the orange, the busier the party."
+/>
+
+The world’s always been in a state of flux, but this time I can barely keep up. I’ve started operating at a higher level of abstraction (like most others, I guess), which means I’m “I trust you, bro”-ing the agent with more and more decisions.
+
+I’m optimistic that AI can help everyone meet the needs at the bottom two levels of Maslow’s pyramid, though I’m pessimistic about us humans steering it in that direction. Meanwhile, may more and more of us take up creative pursuits as the mundane work gets automated.
+
+I’d love to hear how AI actually became useful to you this year. Parts of my setup are open source on [GitHub](https://github.com/rounakdatta), and I’d be happy to help folks out on this journey!
+
+<Subscribe />
