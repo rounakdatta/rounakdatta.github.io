@@ -1,5 +1,6 @@
 ---
 import { render } from 'astro:content';
+import { Font } from 'astro:assets';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Icon from '../../components/Icon.astro';
 import { publishedNotes, summaryOf, minutesToRead, tagSlug, type Note } from '../../lib/notes';
@@ -22,14 +23,19 @@ interface Props {
 
 const { note, newer, older } = Astro.props;
 const { Content } = await render(note);
-const { title, date, updated, tags } = note.data;
+const { title, date, updated, tags, substack, description } = note.data;
 const minutes = minutesToRead(note);
 ---
 
 <BaseLayout title={title} description={summaryOf(note)} type="article" published={date} modified={updated}>
-  <article>
+  <Fragment slot="head">
+    {substack && <Font cssVariable="--font-asdfing" preload={[{ weight: 400, style: 'normal' }]} />}
+  </Fragment>
+  <article class:list={{ asdfing: substack }}>
     <header class="note-head">
       <h1>{title}</h1>
+      {substack && description && <p class="subtitle">{description}</p>}
+      {substack && <a class="byline" href={substack}>Rounak on ASDFing</a>}
       <p class="meta">
         <time datetime={isoDate(date)}>{fullDate(date)}</time>
         <span aria-hidden="true">·</span>
@@ -48,7 +54,7 @@ const minutes = minutesToRead(note);
       {updated && <p class="meta updated">Updated <time datetime={isoDate(updated)}>{fullDate(updated)}</time></p>}
     </header>
 
-    <div class="prose note-body">
+    <div class="prose note-body" data-gallery={substack ? '' : undefined}>
       <Content />
     </div>
   </article>
@@ -98,6 +104,54 @@ const minutes = minutesToRead(note);
 
   .note-body {
     line-height: 1.65;
+  }
+
+  /* Keep the newsletter's measure, type and paragraph spacing inside the site's navigation. */
+  .asdfing {
+    width: min(100%, 45.5rem);
+    margin-inline: auto;
+    font: 1.1875rem/1.6 var(--font-asdfing);
+  }
+
+  .asdfing .note-head {
+    font-family: system-ui, sans-serif;
+    margin-bottom: 1.75rem;
+  }
+
+  .asdfing h1 {
+    font-size: clamp(1.75rem, 9vw, 2rem);
+    font-weight: 700;
+  }
+
+  .subtitle {
+    font-size: 1.125rem;
+    line-height: 1.4;
+    color: var(--ink-muted);
+  }
+
+  .asdfing .meta,
+  .byline {
+    font-size: 0.875rem;
+  }
+
+  .byline {
+    display: block;
+    width: fit-content;
+    font-weight: 600;
+  }
+
+  .asdfing .note-body {
+    line-height: 1.6;
+  }
+
+  .asdfing .note-body :global(p) {
+    margin-bottom: 1.25rem;
+  }
+
+  @media (max-width: 40rem) {
+    .asdfing {
+      font-size: 1.0625rem;
+    }
   }
 
   .next-steps {

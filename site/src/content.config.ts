@@ -11,6 +11,8 @@ const notes = defineCollection({
       updated: z.coerce.date().optional(),
       /** One or two sentences: the link preview and the notes list use it. */
       description: z.string().optional(),
+      /** The original ASDFing post, for notes published in both places. */
+      substack: z.url().optional(),
       tags: z.array(z.string()).default([]),
       /** Drafts are never built, not even at their own URL. */
       draft: z.boolean().default(false),
